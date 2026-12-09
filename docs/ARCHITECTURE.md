@@ -146,17 +146,27 @@ User-controlled crawl targets create a server-side request forgery risk. The
 fetch path treats URL safety as a workflow invariant, not just an API input
 check.
 
-Before each request, `assertSafeCrawlUrl` enforces these rules:
+Before each request, `resolveSafeCrawlTarget` (`assertSafeCrawlUrl` returns just
+its URL) enforces these rules:
 
 - The URL uses HTTP or HTTPS.
 - The URL contains no username or password.
 - The hostname isn't localhost or a localhost subdomain.
 - Every resolved address is public.
 - Literal IP addresses pass the same public-address checks.
+- IPv6 addresses are parsed, so IPv4-mapped (`::ffff:7f00:1`), NAT64
+  (`64:ff9b::/96`), and 6to4 forms are judged by the IPv4 address they embed.
 
-The fetch task disables automatic redirect following. It validates each
-redirect destination before issuing the next request and stops after five
-redirects. Changes to URL parsing, DNS handling, redirect behavior, or fetch
+`safeFetch` connects only to the addresses that passed validation. It gives
+the HTTP client a lookup function that returns the validated addresses, so a
+second DNS answer can't redirect the connection to a private address (DNS
+rebinding). It uses `undici`'s `fetch`, which accepts that per-request
+dispatcher.
+
+`safeFetch` disables automatic redirect following. It validates each redirect
+destination and pins its connection before issuing the next request, and
+stops after five redirects. The fetch task retries transient network failures
+but never retries a `CrawlError`, such as a rejected URL. Changes to URL parsing, DNS handling, redirect behavior, or fetch
 logic require focused security tests.
 
 ## Error model

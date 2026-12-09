@@ -491,6 +491,50 @@ Valibot. Infer types with `z.infer`.
 
 ---
 
+## ADR-013: Pin validated addresses at connect time with undici
+
+**Date:** December 9, 2026
+**Status:** Accepted
+
+**Context:**
+URL safety resolved the hostname and checked the addresses, then handed the
+hostname to the global `fetch`, which resolved it again. A hostname that
+answers with a public address first and a private one second (DNS rebinding)
+could pass validation and still reach an internal service. The IPv6 checks
+also missed hex IPv4-mapped and NAT64 forms, and validation failures were
+retried.
+
+**Decision:**
+Add `undici` as a direct dependency. `safeFetch` builds an `Agent` per hop
+whose `connect.lookup` returns only the validated addresses, and uses
+`undici`'s own `fetch` so the dispatcher and client versions always match.
+Parse IPv6 addresses numerically, and don't retry `CrawlError` failures.
+
+**Rationale:**
+
+- Closes the gap between the address that was checked and the one used
+- The global `fetch` doesn't accept a dispatcher from a separately installed
+  `undici`, so a direct dependency is needed
+- TLS still uses the URL hostname for SNI and certificate checks
+
+**Consequences:**
+
+- **Positive:**
+  - DNS rebinding can't bypass validation
+  - Tests can inject `fetch` and DNS at one seam
+- **Negative:**
+  - One more runtime dependency to keep updated
+  - Each hop opens a fresh connection and doesn't reuse a pool
+
+**Alternatives considered:**
+
+- `node:http` with a custom `lookup`: No dependency, but needs hand-written
+  decompression and `Response` conversion
+- Validate again after connecting: Detects rebinding only after the request
+  has been sent
+
+---
+
 ## Future considerations
 
 ### Potential future decisions

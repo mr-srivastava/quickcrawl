@@ -85,6 +85,7 @@ The URL must meet these requirements:
 - It must not contain a username or password.
 - Its hostname must resolve to public IP addresses.
 - Every followed redirect must also resolve to public IP addresses.
+- The connection uses the validated addresses, not a fresh DNS lookup.
 
 QuickCrawl rejects localhost, private, link-local, reserved, multicast, and
 other non-public destinations. It follows at most five redirects.

@@ -22,6 +22,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added a Vite browser build and explicit route for the playground asset.
 - Added a 15 KiB gzip budget for the initial playground bundle.
 
+### Security
+
+- Crawl requests now connect only to the addresses that passed URL-safety
+  validation, which closes a DNS-rebinding gap. The fetch path uses `undici`.
+- Blocked IPv6 forms that embed IPv4 addresses, including `::ffff:7f00:1`,
+  NAT64 (`64:ff9b::/96`), and 6to4, as well as documentation, Teredo,
+  site-local, and discard ranges.
+- Validation failures such as rejected URLs are no longer retried.
+
 ### Changed
 
 - Crawl failures are now thrown as `Error` objects that carry a stack trace
