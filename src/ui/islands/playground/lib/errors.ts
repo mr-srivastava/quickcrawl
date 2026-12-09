@@ -10,6 +10,8 @@ export function playgroundErrorTitle(error: PlaygroundError): string {
       return 'Network error';
     case 'invalid_response':
       return 'Server error';
+    case 'render':
+      return 'Display error';
     case 'crawl':
       if (error.errorType === 'invalid_url') return 'Invalid URL';
       if (error.errorType === 'timeout') return 'Request timed out';

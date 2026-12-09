@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import { crawlPage, PlaygroundRequestError } from './api';
   import { syncPlaygroundUrl } from './lib/browser';
   import { loadRecentUrls, rememberUrl } from './lib/history';
@@ -73,15 +73,25 @@
 
     try {
       const response = await crawlPage(init.endpoint, trimmed, controller.signal);
-      const [{ default: resultsComponent }, { renderMarkdown }] =
-        await Promise.all([
+      let resultsComponent: typeof PlaygroundResults;
+      let previewHtml: string;
+      try {
+        const [{ default: results }, { renderMarkdown }] = await Promise.all([
           import('./PlaygroundResults.svelte'),
           import('./markdown'),
         ]);
+        resultsComponent = results;
+        previewHtml = renderMarkdown(response.data.markdown);
+      } catch {
+        throw new PlaygroundRequestError({
+          kind: 'render',
+          message: 'The result could not be displayed. Try again.',
+        });
+      }
       if (controller.signal.aborted) return;
 
       ResultsComponent = resultsComponent;
-      sanitizedPreviewHtml = renderMarkdown(response.data.markdown);
+      sanitizedPreviewHtml = previewHtml;
       recentUrls = rememberUrl(trimmed);
       state = { type: 'success', url: trimmed, response };
     } catch (error) {
@@ -110,7 +120,7 @@
     const url = initialUrl.trim();
     if (autoStarted || url === '') return;
     autoStarted = true;
-    void submit(url);
+    untrack(() => void submit(url));
   });
 
   onDestroy(() => {
