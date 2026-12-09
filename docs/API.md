@@ -194,7 +194,8 @@ Requests` and a `Retry-After` header measured in seconds.
 
 Every response includes an `X-Request-Id` header. The server reuses the value
 of an incoming `X-Request-Id` header when the caller sends one and otherwise
-generates a UUID. Crawl route log entries include the same value as
+generates a UUID. Every server log entry written while handling the
+request, including rate-limit, workflow, and fetch logs, includes the same value as
 `requestId`, so you can quote it when reporting a problem. Browsers can read
 the header on cross-origin requests.
 

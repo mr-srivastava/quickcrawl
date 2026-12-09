@@ -1,8 +1,10 @@
 import pino from 'pino';
 import { IS_DEVELOPMENT, LOG_LEVEL, NODE_ENV } from '../config';
+import { requestContextMixin } from './requestContext';
 
 export const logger = pino({
   level: LOG_LEVEL ?? (IS_DEVELOPMENT ? 'debug' : 'info'),
+  mixin: requestContextMixin,
   base: {
     env: NODE_ENV ?? 'development',
   },

@@ -138,6 +138,10 @@ The fetch task performs the network-safety validation that requires DNS
 resolution. `src/lib/errors.ts` maps crawl error variants to stable HTTP status
 codes.
 
+The `requestContext` middleware stores the request id in `AsyncLocalStorage`,
+and the logger's mixin adds it to every log line, so services and tasks don't
+pass it through their signatures.
+
 Read the [API reference](API.md) for the public request and response contract.
 
 ## URL and network safety

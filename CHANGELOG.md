@@ -9,8 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Added an `X-Request-Id` response header that reuses a caller-supplied value
-  and matches the `requestId` in crawl route logs.
+- Added an `X-Request-Id` response header that reuses a caller-supplied value.
+  Every log line written while handling the request carries the same
+  `requestId`, including rate-limit, workflow, and fetch logs.
 - Added a dedicated `/playground` workspace route with command-bar crawl UX,
   Get code snippets, session recent-URL history, and a split output panel.
 - Added semantic surface and status color tokens for light and dark themes.
