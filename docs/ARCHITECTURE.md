@@ -208,10 +208,10 @@ Hono and Svelte don't import one another. They communicate through serialized
 plain data defined in `src/contracts/` and the public HTTP contract, so the
 application doesn't require SvelteKit or a separate frontend server.
 
-Server routes and the browser application share Valibot schemas in
+Server routes and the browser application share Zod schemas in
 `src/contracts/`. Request validation, response parsing, and page initialization
-all use the same schemas and inferred types. Zod remains for workflow error
-schemas and runtime configuration validation.
+all use the same schemas and inferred types. Zod also validates workflow error
+variants and runtime configuration, so the project has a single schema library.
 
 Tailwind source lives in `src/ui/styles/input.css`. Semantic tokens define
 surface layers (`surface-base`, `surface-raised`, `surface-sunken`), accent, and

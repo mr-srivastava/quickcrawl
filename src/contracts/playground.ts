@@ -1,12 +1,12 @@
-import * as v from 'valibot';
+import { z } from 'zod';
 import { httpUrl } from './url';
 
-export const PlaygroundInitSchema = v.object({
-  endpoint: v.pipe(v.string(), v.startsWith('/')),
-  exampleUrls: v.pipe(v.array(httpUrl), v.minLength(1)),
+export const PlaygroundInitSchema = z.object({
+  endpoint: z.string().startsWith('/'),
+  exampleUrls: z.array(httpUrl).min(1),
 });
 
-export type PlaygroundInit = v.InferOutput<typeof PlaygroundInitSchema>;
+export type PlaygroundInit = z.infer<typeof PlaygroundInitSchema>;
 
 export function serializePlaygroundInit(init: PlaygroundInit): string {
   return JSON.stringify(init);
@@ -16,11 +16,8 @@ export function parsePlaygroundInit(
   value: string | undefined,
 ): PlaygroundInit | undefined {
   try {
-    const parsed = v.safeParse(
-      PlaygroundInitSchema,
-      JSON.parse(value ?? 'null'),
-    );
-    return parsed.success ? parsed.output : undefined;
+    const parsed = PlaygroundInitSchema.safeParse(JSON.parse(value ?? 'null'));
+    return parsed.success ? parsed.data : undefined;
   } catch {
     return undefined;
   }

@@ -128,7 +128,7 @@ Known fields include:
 
 An invalid request body returns `422 Unprocessable Entity`. This includes
 malformed JSON and JSON that doesn't match the request schema. The `details`
-array contains Valibot validation issues when schema validation runs and is empty
+array contains Zod validation issues when schema validation runs and is empty
 when the JSON itself can't be parsed.
 
 ```json

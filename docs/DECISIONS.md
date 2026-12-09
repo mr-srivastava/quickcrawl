@@ -450,6 +450,45 @@ rather than Svelte server rendering or hydration.
 - Hono JSX for static pages with a playground-only island: Avoids a larger
   client bundle but duplicates component styling between TSX and Svelte
 
+## ADR-012: Use Zod as the single schema library
+
+**Date:** December 9, 2026
+**Status:** Accepted
+
+**Context:**
+Runtime configuration and workflow error validation used Zod, while the
+request, response, and page-initialization contracts shared with the browser
+used Valibot. Two libraries meant two validation vocabularies and two sets of
+issue shapes, and the Valibot issue paths were objects that the playground had
+to format specially.
+
+**Decision:**
+Define every runtime schema with Zod, including `src/contracts/`, and remove
+Valibot. Infer types with `z.infer`.
+
+**Rationale:**
+
+- One validation API and one dependency to learn, upgrade, and audit
+- Zod issue paths are plain key arrays, which the playground formats directly
+- Server code can reuse contract schemas next to the existing `ZodError`
+  handling in the error handler
+
+**Consequences:**
+
+- **Positive:**
+  - A single schema library across server, contracts, and browser
+  - Simpler, flatter `details` entries in validation error responses
+- **Negative:**
+  - Zod ships more code to the browser than Valibot for the same schemas
+  - The `details` entries in `422` responses changed shape from Valibot issues
+    to Zod issues
+
+**Alternatives considered:**
+
+- Standardize on Valibot: Smaller browser footprint, but would require
+  migrating configuration and workflow error schemas and a `ZodError` branch
+- Keep both: No migration, but retains duplicate concepts and dependencies
+
 ---
 
 ## Future considerations

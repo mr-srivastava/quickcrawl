@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Standardized on Zod for all runtime schemas and removed Valibot. The
+  `details` entries in `422` validation responses are now Zod issues.
 - Split marketing home (`/`) from the interactive playground workspace and
   updated navigation to Home, Playground, and API.
 - Redesigned playground results around Markdown and JSON tabs with elevated

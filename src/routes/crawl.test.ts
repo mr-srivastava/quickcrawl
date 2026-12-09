@@ -28,6 +28,18 @@ describe('Crawl routes', () => {
     });
   });
 
+  test('POST /crawl returns Zod issues with plain key paths', async () => {
+    const res = await app.request('/crawl', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject({
+      error: { details: [{ path: ['url'] }] },
+    });
+  });
+
   test('POST /crawl rejects malformed JSON with the standard error envelope', async () => {
     const res = await app.request('/crawl', {
       method: 'POST',

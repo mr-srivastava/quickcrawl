@@ -1,53 +1,51 @@
-import * as v from 'valibot';
+import { z } from 'zod';
 import type { CrawlError, Result } from '../workflows/crawl/types';
-import { httpProtocolCheck } from './url';
-
-const crawlUrl = v.pipe(v.string(), v.url(), httpProtocolCheck);
+import { httpUrl } from './url';
 
 /** Public crawl request body for `POST /crawl`. */
-export const CrawlRequestSchema = v.object({
-  url: crawlUrl,
+export const CrawlRequestSchema = z.object({
+  url: httpUrl,
 });
 
-export type CrawlRequest = v.InferOutput<typeof CrawlRequestSchema>;
+export type CrawlRequest = z.infer<typeof CrawlRequestSchema>;
 
-export const CrawlResultDataSchema = v.object({
-  markdown: v.string(),
-  title: v.optional(v.string()),
-  metadata: v.optional(v.record(v.string(), v.string())),
+export const CrawlResultDataSchema = z.object({
+  markdown: z.string(),
+  title: z.string().optional(),
+  metadata: z.record(z.string(), z.string()).optional(),
 });
 
-export type CrawlResultData = v.InferOutput<typeof CrawlResultDataSchema>;
+export type CrawlResultData = z.infer<typeof CrawlResultDataSchema>;
 
-const ApiErrorEnvelopeSchema = v.object({
-  success: v.literal(false),
-  error: v.object({
-    type: v.string(),
-    message: v.string(),
-    details: v.optional(v.unknown()),
+const ApiErrorEnvelopeSchema = z.object({
+  success: z.literal(false),
+  error: z.object({
+    type: z.string(),
+    message: z.string(),
+    details: z.unknown().optional(),
   }),
 });
 
-const CrawlSuccessEnvelopeSchema = v.object({
-  success: v.literal(true),
+const CrawlSuccessEnvelopeSchema = z.object({
+  success: z.literal(true),
   data: CrawlResultDataSchema,
 });
 
-export const CrawlApiResponseSchema = v.variant('success', [
+export const CrawlApiResponseSchema = z.discriminatedUnion('success', [
   CrawlSuccessEnvelopeSchema,
   ApiErrorEnvelopeSchema,
 ]);
 
-export type CrawlSuccess = v.InferOutput<typeof CrawlSuccessEnvelopeSchema>;
-export type CrawlApiResponse = v.InferOutput<typeof CrawlApiResponseSchema>;
+export type CrawlSuccess = z.infer<typeof CrawlSuccessEnvelopeSchema>;
+export type CrawlApiResponse = z.infer<typeof CrawlApiResponseSchema>;
 
 export type CrawlResult = Result<CrawlResultData, CrawlError>;
 
 export function parseCrawlApiResponse(
   value: unknown,
 ): CrawlApiResponse | undefined {
-  const parsed = v.safeParse(CrawlApiResponseSchema, value);
-  return parsed.success ? parsed.output : undefined;
+  const parsed = CrawlApiResponseSchema.safeParse(value);
+  return parsed.success ? parsed.data : undefined;
 }
 
 export function toCrawlResultData(input: {

@@ -1,4 +1,4 @@
-import * as v from 'valibot';
+import { z } from 'zod';
 
 function isHttpUrl(value: string): boolean {
   try {
@@ -9,11 +9,5 @@ function isHttpUrl(value: string): boolean {
   }
 }
 
-/** Rejects anything that is not an HTTP(S) URL. */
-export const httpProtocolCheck = v.check(
-  isHttpUrl,
-  'URL must use HTTP or HTTPS',
-);
-
-/** A string that parses as an HTTP(S) URL. */
-export const httpUrl = v.pipe(v.string(), httpProtocolCheck);
+/** A URL that uses the HTTP or HTTPS protocol. */
+export const httpUrl = z.url().refine(isHttpUrl, 'URL must use HTTP or HTTPS');
