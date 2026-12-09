@@ -1,6 +1,5 @@
 import type { LookupFunction } from 'node:net';
 import { Agent, fetch as undiciFetch } from 'undici';
-import { anyAbortSignal } from '../../lib/abortSignal';
 import { crawlFailure } from './errors';
 import { resolveSafeCrawlTarget, type LookupAll } from './urlSafety';
 
@@ -63,7 +62,7 @@ export async function safeFetch(
     const close = () => dispatcher.destroy();
     const timeoutSignal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
     const signal = options.signal
-      ? anyAbortSignal([options.signal, timeoutSignal])
+      ? AbortSignal.any([options.signal, timeoutSignal])
       : timeoutSignal;
 
     let response: SafeResponse;

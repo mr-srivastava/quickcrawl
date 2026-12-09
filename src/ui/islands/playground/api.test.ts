@@ -2,19 +2,12 @@
 
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { crawlPage, PlaygroundRequestError } from './api';
+import { jsonResponse } from './test-utils';
 
 const successBody = {
   success: true,
   data: { markdown: '# Example', title: 'Example' },
 };
-
-function jsonResponse(body: unknown, init: ResponseInit = {}): Response {
-  return new Response(JSON.stringify(body), {
-    status: 200,
-    headers: { 'Content-Type': 'application/json' },
-    ...init,
-  });
-}
 
 afterEach(() => {
   vi.unstubAllGlobals();

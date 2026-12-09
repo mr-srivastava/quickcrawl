@@ -13,6 +13,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import Playground from './Playground.svelte';
 import { RateLimitCountdown } from './lib/rate-limit-countdown.svelte';
 import { renderMarkdown } from './markdown';
+import { errorResponse, successResponse } from './test-utils';
 
 const init = {
   endpoint: '/crawl',
@@ -21,17 +22,6 @@ const init = {
     'https://www.iana.org/help/example-domains',
   ],
 };
-
-function successResponse(data: {
-  markdown: string;
-  title?: string;
-  metadata?: Record<string, string>;
-}): Response {
-  return new Response(JSON.stringify({ success: true, data }), {
-    status: 200,
-    headers: { 'Content-Type': 'application/json' },
-  });
-}
 
 afterEach(() => {
   cleanup();
@@ -98,13 +88,10 @@ describe('Playground', () => {
     expect(screen.getByLabelText('Extracting page content')).toBeVisible();
 
     resolveResponse?.(
-      new Response(
-        JSON.stringify({
-          success: false,
-          error: { type: 'network_error', message: 'Network request failed' },
-        }),
-        { status: 503, headers: { 'Content-Type': 'application/json' } },
-      ),
+      errorResponse(503, {
+        type: 'network_error',
+        message: 'Network request failed',
+      }),
     );
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -372,13 +359,10 @@ describe('Playground', () => {
       .fn<() => Promise<Response>>()
       .mockImplementationOnce(() =>
         Promise.resolve(
-          new Response(
-            JSON.stringify({
-              success: false,
-              error: { type: 'fetch_failed', message: 'Fetch failed: 502' },
-            }),
-            { status: 502, headers: { 'Content-Type': 'application/json' } },
-          ),
+          errorResponse(502, {
+            type: 'fetch_failed',
+            message: 'Fetch failed: 502',
+          }),
         ),
       )
       .mockImplementation(() =>
@@ -411,18 +395,10 @@ describe('Playground', () => {
       'fetch',
       vi.fn(() =>
         Promise.resolve(
-          new Response(
-            JSON.stringify({
-              success: false,
-              error: { type: 'rate_limit', message: 'Rate limit exceeded' },
-            }),
-            {
-              status: 429,
-              headers: {
-                'Content-Type': 'application/json',
-                'Retry-After': '2',
-              },
-            },
+          errorResponse(
+            429,
+            { type: 'rate_limit', message: 'Rate limit exceeded' },
+            { 'Retry-After': '2' },
           ),
         ),
       ),
@@ -450,18 +426,10 @@ describe('Playground', () => {
       'fetch',
       vi.fn(() =>
         Promise.resolve(
-          new Response(
-            JSON.stringify({
-              success: false,
-              error: { type: 'rate_limit', message: 'Rate limit exceeded' },
-            }),
-            {
-              status: 429,
-              headers: {
-                'Content-Type': 'application/json',
-                'Retry-After': '30',
-              },
-            },
+          errorResponse(
+            429,
+            { type: 'rate_limit', message: 'Rate limit exceeded' },
+            { 'Retry-After': '30' },
           ),
         ),
       ),

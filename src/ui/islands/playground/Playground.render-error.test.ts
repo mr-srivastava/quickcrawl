@@ -4,6 +4,7 @@ import { cleanup, render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
 import Playground from './Playground.svelte';
+import { successResponse } from './test-utils';
 
 vi.mock('./markdown', () => ({
   renderMarkdown: () => {
@@ -21,14 +22,7 @@ test('reports a render failure as a display error, not a network error', async (
   const user = userEvent.setup();
   vi.stubGlobal(
     'fetch',
-    vi.fn(() =>
-      Promise.resolve(
-        new Response(
-          JSON.stringify({ success: true, data: { markdown: '# Hi' } }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } },
-        ),
-      ),
-    ),
+    vi.fn(() => Promise.resolve(successResponse({ markdown: '# Hi' }))),
   );
   render(Playground, {
     props: {
