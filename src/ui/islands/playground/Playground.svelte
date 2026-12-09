@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import { crawlPage, PlaygroundRequestError } from './api';
-  import { syncPlaygroundUrl } from './lib/errors';
+  import { syncPlaygroundUrl } from './lib/browser';
   import { loadRecentUrls, rememberUrl } from './lib/history';
   import { LOADING_STAGES } from './lib/loading-stages';
   import PlaygroundCommandBar from './PlaygroundCommandBar.svelte';

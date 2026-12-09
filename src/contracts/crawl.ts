@@ -1,18 +1,12 @@
 import * as v from 'valibot';
 import type { CrawlError, Result } from '../workflows/crawl/types';
+import { httpProtocolCheck } from './url';
 
-const httpOrHttpsUrl = v.pipe(
-  v.string(),
-  v.url(),
-  v.check(
-    (url) => ['http:', 'https:'].includes(new URL(url).protocol),
-    'URL must use HTTP or HTTPS',
-  ),
-);
+const crawlUrl = v.pipe(v.string(), v.url(), httpProtocolCheck);
 
 /** Public crawl request body for `POST /crawl`. */
 export const CrawlRequestSchema = v.object({
-  url: httpOrHttpsUrl,
+  url: crawlUrl,
 });
 
 export type CrawlRequest = v.InferOutput<typeof CrawlRequestSchema>;

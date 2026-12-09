@@ -8,9 +8,10 @@ export interface Cache<K, V> {
   set(key: K, value: V): void;
 }
 
+/** TTL cache that evicts the oldest entry (by last `set`) when full. */
 export class CacheService<K extends string, V> implements Cache<K, V> {
+  // A Map iterates in insertion order, so the first key is always the oldest.
   private cache = new Map<K, CacheEntry<V>>();
-  private order: K[] = [];
 
   constructor(
     private readonly ttlMs: number,
@@ -28,23 +29,16 @@ export class CacheService<K extends string, V> implements Cache<K, V> {
   }
 
   set(key: K, value: V): void {
-    if (!this.cache.has(key) && this.order.length >= this.maxSize) {
-      const oldest = this.order.shift();
-      if (oldest != null) this.cache.delete(oldest);
+    // Re-inserting moves an existing key to the newest position.
+    this.cache.delete(key);
+    if (this.cache.size >= this.maxSize) {
+      const oldest = this.cache.keys().next().value;
+      if (oldest !== undefined) this.cache.delete(oldest);
     }
-    const expiresAt = Date.now() + this.ttlMs;
-    this.cache.set(key, { value, expiresAt });
-    const idx = this.order.indexOf(key);
-    if (idx !== -1) this.order.splice(idx, 1);
-    this.order.push(key);
+    this.cache.set(key, { value, expiresAt: Date.now() + this.ttlMs });
   }
 
   delete(key: K): boolean {
-    const deleted = this.cache.delete(key);
-    if (deleted) {
-      const idx = this.order.indexOf(key);
-      if (idx !== -1) this.order.splice(idx, 1);
-    }
-    return deleted;
+    return this.cache.delete(key);
   }
 }

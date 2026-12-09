@@ -8,6 +8,7 @@ import {
   getRateLimitConfig,
 } from '../../config';
 import type { DocsPageInit } from '../../contracts/page';
+import { getHealthStatus } from '../../lib/health';
 import { PageShell } from './PageShell';
 
 export function DocsShell() {
@@ -22,15 +23,7 @@ export function DocsShell() {
     trustProxy: TRUST_PROXY,
     cacheTtlMs: DEFAULT_CACHE_TTL_MS,
     cacheMaxSize: DEFAULT_CACHE_MAX_SIZE,
-    healthExample: JSON.stringify(
-      {
-        status: 'ok',
-        service: APP_NAME.toLowerCase(),
-        version: APP_VERSION,
-      },
-      null,
-      2,
-    ),
+    healthExample: JSON.stringify(getHealthStatus(), null, 2),
   };
 
   return <PageShell init={init} />;

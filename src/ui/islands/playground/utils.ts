@@ -12,3 +12,7 @@ export type WithElementRef<T, U extends HTMLElement = HTMLElement> = T & {
 export type WithoutChildren<T> = T extends { children?: unknown }
   ? Omit<T, 'children'>
   : T;
+
+export function plural(count: number, singular: string, pluralForm: string) {
+  return count === 1 ? singular : pluralForm;
+}

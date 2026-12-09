@@ -18,8 +18,9 @@
   import * as Tabs from '$playground/ui/tabs/index.js';
   import * as ToggleGroup from '$playground/ui/toggle-group/index.js';
   import { CopyFeedback } from './lib/copy-feedback.svelte';
-  import { downloadText } from './lib/errors';
+  import { downloadText } from './lib/browser';
   import type { CrawlSuccess } from './types';
+  import { plural } from './utils';
 
   let {
     url,
@@ -34,14 +35,15 @@
   const clipboard = new CopyFeedback();
   const metadataEntries = $derived(Object.entries(response.data.metadata ?? {}));
   const markdown = $derived(response.data.markdown);
+  const isMarkdownEmpty = $derived(markdown.trim() === '');
   const wordCount = $derived(
     markdown.trim() === '' ? 0 : markdown.trim().split(/\s+/).length,
   );
   const charCount = $derived(markdown.length);
   const statistics = $derived(
-    `${wordCount.toLocaleString()} ${wordCount === 1 ? 'word' : 'words'} · ` +
-      `${charCount.toLocaleString()} ${charCount === 1 ? 'character' : 'characters'} · ` +
-      `${metadataEntries.length} metadata ${metadataEntries.length === 1 ? 'field' : 'fields'}`,
+    `${wordCount.toLocaleString()} ${plural(wordCount, 'word', 'words')} · ` +
+      `${charCount.toLocaleString()} ${plural(charCount, 'character', 'characters')} · ` +
+      `${metadataEntries.length} metadata ${plural(metadataEntries.length, 'field', 'fields')}`,
   );
   const jsonPayload = $derived(JSON.stringify(response, null, 2));
   const downloadBaseName = $derived(
@@ -174,7 +176,7 @@
       </div>
 
       {#if markdownMode === 'preview'}
-        {#if markdown.trim() === ''}
+        {#if isMarkdownEmpty}
           <Empty.Root class="min-h-40 border border-dashed border-border bg-surface-sunken">
             <Empty.Header>
               <Empty.Title>No extractable content</Empty.Title>
@@ -188,7 +190,7 @@
             <div class="markdown-preview">{@html sanitizedPreviewHtml}</div>
           </div>
         {/if}
-      {:else if markdown.trim() === ''}
+      {:else if isMarkdownEmpty}
         <Empty.Root class="min-h-40 border border-dashed border-border bg-surface-sunken">
           <Empty.Header>
             <Empty.Title>Empty Markdown</Empty.Title>
@@ -206,9 +208,11 @@
       <Tabs.Content value="metadata" class="result-panel">
         <div class="mb-3 flex items-center justify-between gap-3">
           <span class="font-mono text-xs text-muted-foreground">
-            {metadataEntries.length} extracted {metadataEntries.length === 1
-              ? 'field'
-              : 'fields'}
+            {metadataEntries.length} extracted {plural(
+              metadataEntries.length,
+              'field',
+              'fields',
+            )}
           </span>
         </div>
         <dl class="m-0 grid gap-2 rounded-lg border border-border bg-surface-sunken p-4 sm:grid-cols-[12rem_1fr]">

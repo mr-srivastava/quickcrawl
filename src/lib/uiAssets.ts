@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { IS_DEVELOPMENT } from '../config';
 
 const ASSETS_DIR = join(process.cwd(), 'public', 'assets');
 
@@ -16,14 +17,14 @@ export async function getUiAsset(
 ): Promise<string | undefined> {
   if (!isValidAssetFilename(filename)) return undefined;
 
-  if (process.env.NODE_ENV !== 'development') {
+  if (!IS_DEVELOPMENT) {
     const cached = assetCache.get(filename);
     if (cached !== undefined) return cached;
   }
 
   try {
     const content = await readFile(join(ASSETS_DIR, filename), 'utf-8');
-    if (process.env.NODE_ENV !== 'development') {
+    if (!IS_DEVELOPMENT) {
       assetCache.set(filename, content);
     }
     return content;

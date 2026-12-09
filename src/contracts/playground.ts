@@ -1,20 +1,9 @@
 import * as v from 'valibot';
-
-const webUrl = v.pipe(
-  v.string(),
-  v.check((value) => {
-    try {
-      const url = new URL(value);
-      return url.protocol === 'http:' || url.protocol === 'https:';
-    } catch {
-      return false;
-    }
-  }, 'URL must use HTTP or HTTPS'),
-);
+import { httpUrl } from './url';
 
 export const PlaygroundInitSchema = v.object({
   endpoint: v.pipe(v.string(), v.startsWith('/')),
-  exampleUrls: v.pipe(v.array(webUrl), v.minLength(1)),
+  exampleUrls: v.pipe(v.array(httpUrl), v.minLength(1)),
 });
 
 export type PlaygroundInit = v.InferOutput<typeof PlaygroundInitSchema>;

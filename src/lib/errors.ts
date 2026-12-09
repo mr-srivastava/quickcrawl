@@ -15,34 +15,37 @@ export class ApiError extends Error {
   }
 }
 
+type ErrorStatus = 400 | 401 | 403 | 404 | 422 | 429 | 500 | 502 | 503 | 504;
+
+type ErrorBody = { type: string; message: string; details?: unknown };
+
+function errorResponse(
+  c: Context,
+  status: ErrorStatus,
+  error: ErrorBody,
+): Response {
+  return c.json({ success: false, error }, status);
+}
+
 export function validationErrorResponse(
   c: Context,
   details: unknown,
 ): Response {
-  return c.json(
-    {
-      success: false,
-      error: {
-        type: 'validation_error',
-        message: 'Invalid input',
-        details,
-      },
-    },
-    422,
-  );
+  return errorResponse(c, 422, {
+    type: 'validation_error',
+    message: 'Invalid input',
+    details,
+  });
 }
 
 export function rateLimitErrorResponse(c: Context): Response {
-  return c.json(
-    {
-      success: false,
-      error: { type: 'rate_limit', message: 'Rate limit exceeded' },
-    },
-    429,
-  );
+  return errorResponse(c, 429, {
+    type: 'rate_limit',
+    message: 'Rate limit exceeded',
+  });
 }
 
-function crawlErrorToStatusCode(error: CrawlError): number {
+function crawlErrorToStatusCode(error: CrawlError): ErrorStatus {
   switch (error.type) {
     case 'fetch_failed':
       return 502;
@@ -88,20 +91,10 @@ export function errorHandler(error: unknown, c: Context): Response {
       { statusCode: error.statusCode, message: error.message },
       'ApiError',
     );
-    return c.json(
-      { success: false, error: { type: 'unknown', message: publicMessage } },
-      error.statusCode as
-        | 400
-        | 401
-        | 403
-        | 404
-        | 422
-        | 429
-        | 500
-        | 502
-        | 503
-        | 504,
-    );
+    return errorResponse(c, error.statusCode as ErrorStatus, {
+      type: 'unknown',
+      message: publicMessage,
+    });
   }
 
   if (error instanceof z.ZodError) {
@@ -116,10 +109,7 @@ export function errorHandler(error: unknown, c: Context): Response {
       { crawlErrorType: error.type, statusCode, message },
       'CrawlError',
     );
-    return c.json(
-      { success: false, error: { type: error.type, message } },
-      statusCode as 422 | 500 | 502 | 503 | 504,
-    );
+    return errorResponse(c, statusCode, { type: error.type, message });
   }
 
   const message = error instanceof Error ? error.message : 'Unknown error';
@@ -129,11 +119,8 @@ export function errorHandler(error: unknown, c: Context): Response {
     'Unexpected error',
   );
 
-  return c.json(
-    {
-      success: false,
-      error: { type: 'unknown', message: 'Internal server error' },
-    },
-    500,
-  );
+  return errorResponse(c, 500, {
+    type: 'unknown',
+    message: 'Internal server error',
+  });
 }
