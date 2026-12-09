@@ -260,7 +260,7 @@ describe('Playground', () => {
   });
 
   test('auto-starts crawling when initialUrl is provided', async () => {
-    const fetchMock = vi.fn(() =>
+    const fetchMock = vi.fn<() => Promise<Response>>(() =>
       Promise.resolve(
         successResponse({ markdown: '# Auto', title: 'Auto title' }),
       ),
