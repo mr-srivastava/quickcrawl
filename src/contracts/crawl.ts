@@ -21,20 +21,22 @@ export const CrawlResultDataSchema = z.object({
 
 export type CrawlResultData = z.infer<typeof CrawlResultDataSchema>;
 
-/** Error `type` values the API can return: crawl failures plus request-level ones. */
-export const ApiErrorTypeSchema = z.enum([
-  ...CRAWL_ERROR_TYPES,
-  'validation_error',
-  'rate_limit',
+/** Error body: only `validation_error` carries `details`. */
+const ApiErrorBodySchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('validation_error'),
+    message: z.string(),
+    details: z.unknown().optional(),
+  }),
+  z.object({
+    type: z.enum([...CRAWL_ERROR_TYPES, 'rate_limit']),
+    message: z.string(),
+  }),
 ]);
 
 const ApiErrorEnvelopeSchema = z.object({
   success: z.literal(false),
-  error: z.object({
-    type: ApiErrorTypeSchema,
-    message: z.string(),
-    details: z.unknown().optional(),
-  }),
+  error: ApiErrorBodySchema,
 });
 
 const CrawlSuccessEnvelopeSchema = z.object({
@@ -47,7 +49,8 @@ export const CrawlApiResponseSchema = z.discriminatedUnion('success', [
   ApiErrorEnvelopeSchema,
 ]);
 
-export type ApiErrorType = z.infer<typeof ApiErrorTypeSchema>;
+export type ApiErrorBody = z.infer<typeof ApiErrorBodySchema>;
+export type ApiErrorType = ApiErrorBody['type'];
 export type CrawlSuccess = z.infer<typeof CrawlSuccessEnvelopeSchema>;
 export type CrawlApiResponse = z.infer<typeof CrawlApiResponseSchema>;
 

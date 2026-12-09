@@ -224,8 +224,10 @@ TRUST_PROXY=false
 
 ## Caching
 
-QuickCrawl caches successful crawl results in memory by exact URL. Failed
-results aren't cached.
+QuickCrawl caches successful crawl results in memory by normalized URL, so
+`https://example.com`, `https://example.com/`, and `https://example.com/#top`
+share one entry. Concurrent requests for the same uncached page share one
+crawl. Failed results aren't cached.
 
 The cache expires entries after five minutes by default and stores at most 100
 entries. When it reaches capacity, it removes the least recently stored or

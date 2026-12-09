@@ -1,5 +1,6 @@
 import type { Context } from 'hono';
 import { z } from 'zod';
+import type { ApiErrorBody } from '../contracts/crawl';
 import { isCrawlError, type CrawlError } from '../workflows/crawl/types';
 import { logger } from './logger';
 
@@ -17,12 +18,10 @@ export class ApiError extends Error {
 
 type ErrorStatus = 400 | 401 | 403 | 404 | 422 | 429 | 500 | 502 | 503 | 504;
 
-type ErrorBody = { type: string; message: string; details?: unknown };
-
 function errorResponse(
   c: Context,
   status: ErrorStatus,
-  error: ErrorBody,
+  error: ApiErrorBody,
 ): Response {
   return c.json({ success: false, error }, status);
 }

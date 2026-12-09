@@ -23,6 +23,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added a Vite browser build and explicit route for the playground asset.
 - Added a 15 KiB gzip budget for the initial playground bundle.
 
+- Concurrent requests for the same uncached page now share one crawl, and the
+  cache treats URLs that differ only by a fragment or a bare-host trailing
+  slash as the same page.
+- The response error body is now typed per error: only `validation_error`
+  carries `details`. The wire format is unchanged.
+
 ### Security
 
 - Crawl requests now connect only to the addresses that passed URL-safety

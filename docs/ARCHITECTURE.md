@@ -118,8 +118,10 @@ workflow so callers can cancel active work.
 
 `CachedCrawlService` implements the same `Crawler` interface and decorates
 another crawler with injected cache storage. It caches successful results by
-exact URL, doesn't cache failures, and forwards caller cancellation on cache
-misses. The production composition root supplies the bounded in-memory cache;
+normalized URL (the fragment is dropped, and a bare host gains a trailing
+slash), doesn't cache failures, and shares one crawl between concurrent
+requests for the same page. The shared crawl is cancelled only when every
+caller waiting on it has cancelled. The production composition root supplies the bounded in-memory cache;
 tests can supply deterministic cache adapters.
 
 The cache has configurable time-to-live and capacity values. Its state belongs

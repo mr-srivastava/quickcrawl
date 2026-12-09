@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { z } from 'zod';
 import { crawlFailure, normalizeCrawlError } from './errors';
-import { ApiErrorTypeSchema } from '../../contracts/crawl';
+import { parseCrawlApiResponse } from '../../contracts/crawl';
 import { CRAWL_ERROR_TYPES, isCrawlError } from './types';
 
 describe('normalizeCrawlError', () => {
@@ -81,14 +80,44 @@ describe('normalizeCrawlError', () => {
   });
 });
 
-describe('API error types', () => {
-  test('cover every crawl error type plus request-level errors', () => {
-    for (const type of CRAWL_ERROR_TYPES) {
-      expect(ApiErrorTypeSchema.safeParse(type).success).toBe(true);
+describe('API error envelope', () => {
+  const envelope = (error: Record<string, unknown>) => ({
+    success: false,
+    error,
+  });
+
+  test('accepts every crawl error type, plus rate_limit', () => {
+    for (const type of [...CRAWL_ERROR_TYPES, 'rate_limit']) {
+      expect(parseCrawlApiResponse(envelope({ type, message: 'm' }))).toEqual(
+        envelope({ type, message: 'm' }),
+      );
     }
-    expect(ApiErrorTypeSchema.options).toEqual(
-      expect.arrayContaining(['validation_error', 'rate_limit']),
+  });
+
+  test('keeps details on validation errors only', () => {
+    const details = [{ path: ['url'], message: 'Invalid' }];
+
+    expect(
+      parseCrawlApiResponse(
+        envelope({
+          type: 'validation_error',
+          message: 'Invalid input',
+          details,
+        }),
+      ),
+    ).toEqual(
+      envelope({ type: 'validation_error', message: 'Invalid input', details }),
     );
-    expect(z.safeParse(ApiErrorTypeSchema, 'made_up').success).toBe(false);
+    expect(
+      parseCrawlApiResponse(
+        envelope({ type: 'timeout', message: 'm', details }),
+      ),
+    ).toEqual(envelope({ type: 'timeout', message: 'm' }));
+  });
+
+  test('rejects an unknown error type', () => {
+    expect(
+      parseCrawlApiResponse(envelope({ type: 'made_up', message: 'm' })),
+    ).toBeUndefined();
   });
 });
