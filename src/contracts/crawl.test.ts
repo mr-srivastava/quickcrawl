@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest';
-import * as v from 'valibot';
 import {
   CrawlRequestSchema,
   parseCrawlApiResponse,
@@ -9,16 +8,31 @@ import {
 describe('CrawlRequestSchema', () => {
   test('accepts HTTP and HTTPS URLs', () => {
     expect(
-      v.safeParse(CrawlRequestSchema, { url: 'https://example.com' }).success,
+      CrawlRequestSchema.safeParse({ url: 'https://example.com' }).success,
     ).toBe(true);
     expect(
-      v.safeParse(CrawlRequestSchema, { url: 'http://example.com' }).success,
+      CrawlRequestSchema.safeParse({ url: 'http://example.com' }).success,
     ).toBe(true);
+  });
+
+  test.each(['not a url', '', 42, null, undefined])(
+    'rejects invalid URL value %j without throwing',
+    (url) => {
+      expect(CrawlRequestSchema.safeParse({ url }).success).toBe(false);
+    },
+  );
+
+  test('reports the offending field path as plain keys', () => {
+    const result = CrawlRequestSchema.safeParse({ url: 'ftp://example.com' });
+    expect(result.error?.issues[0]).toMatchObject({
+      path: ['url'],
+      message: 'URL must use HTTP or HTTPS',
+    });
   });
 
   test('rejects non-HTTP URLs', () => {
     expect(
-      v.safeParse(CrawlRequestSchema, { url: 'ftp://example.com' }).success,
+      CrawlRequestSchema.safeParse({ url: 'ftp://example.com' }).success,
     ).toBe(false);
   });
 });

@@ -83,7 +83,6 @@ Each task declares one input context and one output context.
 
 ```typescript
 export interface Task<TInput, TOutput> {
-  readonly name: string;
   run(input: TInput, signal?: AbortSignal): Promise<TOutput>;
 }
 ```
@@ -119,8 +118,10 @@ workflow so callers can cancel active work.
 
 `CachedCrawlService` implements the same `Crawler` interface and decorates
 another crawler with injected cache storage. It caches successful results by
-exact URL, doesn't cache failures, and forwards caller cancellation on cache
-misses. The production composition root supplies the bounded in-memory cache;
+normalized URL (the fragment is dropped, and a bare host gains a trailing
+slash), doesn't cache failures, and shares one crawl between concurrent
+requests for the same page. The shared crawl is cancelled only when every
+caller waiting on it has cancelled. The production composition root supplies the bounded in-memory cache;
 tests can supply deterministic cache adapters.
 
 The cache has configurable time-to-live and capacity values. Its state belongs
@@ -139,6 +140,10 @@ The fetch task performs the network-safety validation that requires DNS
 resolution. `src/lib/errors.ts` maps crawl error variants to stable HTTP status
 codes.
 
+The `requestContext` middleware stores the request id in `AsyncLocalStorage`,
+and the logger's mixin adds it to every log line, so services and tasks don't
+pass it through their signatures.
+
 Read the [API reference](API.md) for the public request and response contract.
 
 ## URL and network safety
@@ -147,17 +152,26 @@ User-controlled crawl targets create a server-side request forgery risk. The
 fetch path treats URL safety as a workflow invariant, not just an API input
 check.
 
-Before each request, `assertSafeCrawlUrl` enforces these rules:
+Before each request, `resolveSafeCrawlTarget` enforces these rules:
 
 - The URL uses HTTP or HTTPS.
 - The URL contains no username or password.
 - The hostname isn't localhost or a localhost subdomain.
 - Every resolved address is public.
 - Literal IP addresses pass the same public-address checks.
+- IPv6 addresses are parsed, so IPv4-mapped (`::ffff:7f00:1`), NAT64
+  (`64:ff9b::/96`), and 6to4 forms are judged by the IPv4 address they embed.
 
-The fetch task disables automatic redirect following. It validates each
-redirect destination before issuing the next request and stops after five
-redirects. Changes to URL parsing, DNS handling, redirect behavior, or fetch
+`safeFetch` connects only to the addresses that passed validation. It gives
+the HTTP client a lookup function that returns the validated addresses, so a
+second DNS answer can't redirect the connection to a private address (DNS
+rebinding). It uses `undici`'s `fetch`, which accepts that per-request
+dispatcher.
+
+`safeFetch` disables automatic redirect following. It validates each redirect
+destination and pins its connection before issuing the next request, and
+stops after five redirects. The fetch task retries transient network failures
+but never retries a `CrawlError`, such as a rejected URL. Changes to URL parsing, DNS handling, redirect behavior, or fetch
 logic require focused security tests.
 
 ## Error model
@@ -208,10 +222,10 @@ Hono and Svelte don't import one another. They communicate through serialized
 plain data defined in `src/contracts/` and the public HTTP contract, so the
 application doesn't require SvelteKit or a separate frontend server.
 
-Server routes and the browser application share Valibot schemas in
+Server routes and the browser application share Zod schemas in
 `src/contracts/`. Request validation, response parsing, and page initialization
-all use the same schemas and inferred types. Zod remains for workflow error
-schemas and runtime configuration validation.
+all use the same schemas and inferred types. Zod also validates workflow error
+variants and runtime configuration, so the project has a single schema library.
 
 Tailwind source lives in `src/ui/styles/input.css`. Semantic tokens define
 surface layers (`surface-base`, `surface-raised`, `surface-sunken`), accent, and
@@ -247,7 +261,6 @@ type Input = Extract<CrawlContext, { stage: 'cleaned' }>;
 type Output = Extract<CrawlContext, { stage: 'analyzed' }>;
 
 export const analyzeDocument: Task<Input, Output> = {
-  name: 'analyze_document',
   async run(context, signal) {
     signal?.throwIfAborted();
     return {

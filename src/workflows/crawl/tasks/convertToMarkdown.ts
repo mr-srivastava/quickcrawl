@@ -2,7 +2,6 @@ import TurndownService from 'turndown';
 import { gfm } from 'turndown-plugin-gfm';
 import type { CrawlContext } from '../types';
 import type { Task } from '../../../workflow/types';
-import { TASK_NAMES } from '../constants';
 import { createModuleLogger } from '../../../lib/logger';
 
 const taskLogger = createModuleLogger('task:convertToMarkdown');
@@ -31,6 +30,5 @@ async function convertToMarkdownTask(ctx: Input): Promise<Output> {
 }
 
 export const convertToMarkdown: Task<Input, Output> = {
-  name: TASK_NAMES.CONVERT_TO_MARKDOWN,
   run: convertToMarkdownTask,
 } as const;

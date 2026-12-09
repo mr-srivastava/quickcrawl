@@ -450,6 +450,89 @@ rather than Svelte server rendering or hydration.
 - Hono JSX for static pages with a playground-only island: Avoids a larger
   client bundle but duplicates component styling between TSX and Svelte
 
+## ADR-012: Use Zod as the single schema library
+
+**Date:** December 9, 2026
+**Status:** Accepted
+
+**Context:**
+Runtime configuration and workflow error validation used Zod, while the
+request, response, and page-initialization contracts shared with the browser
+used Valibot. Two libraries meant two validation vocabularies and two sets of
+issue shapes, and the Valibot issue paths were objects that the playground had
+to format specially.
+
+**Decision:**
+Define every runtime schema with Zod, including `src/contracts/`, and remove
+Valibot. Infer types with `z.infer`.
+
+**Rationale:**
+
+- One validation API and one dependency to learn, upgrade, and audit
+- Zod issue paths are plain key arrays, which the playground formats directly
+- Server code can reuse contract schemas next to the existing `ZodError`
+  handling in the error handler
+
+**Consequences:**
+
+- **Positive:**
+  - A single schema library across server, contracts, and browser
+  - Simpler, flatter `details` entries in validation error responses
+- **Negative:**
+  - Zod ships more code to the browser than Valibot for the same schemas
+  - The `details` entries in `422` responses changed shape from Valibot issues
+    to Zod issues
+
+**Alternatives considered:**
+
+- Standardize on Valibot: Smaller browser footprint, but would require
+  migrating configuration and workflow error schemas and a `ZodError` branch
+- Keep both: No migration, but retains duplicate concepts and dependencies
+
+---
+
+## ADR-013: Pin validated addresses at connect time with undici
+
+**Date:** December 9, 2026
+**Status:** Accepted
+
+**Context:**
+URL safety resolved the hostname and checked the addresses, then handed the
+hostname to the global `fetch`, which resolved it again. A hostname that
+answers with a public address first and a private one second (DNS rebinding)
+could pass validation and still reach an internal service. The IPv6 checks
+also missed hex IPv4-mapped and NAT64 forms, and validation failures were
+retried.
+
+**Decision:**
+Add `undici` as a direct dependency. `safeFetch` builds an `Agent` per hop
+whose `connect.lookup` returns only the validated addresses, and uses
+`undici`'s own `fetch` so the dispatcher and client versions always match.
+Parse IPv6 addresses numerically, and don't retry `CrawlError` failures.
+
+**Rationale:**
+
+- Closes the gap between the address that was checked and the one used
+- The global `fetch` doesn't accept a dispatcher from a separately installed
+  `undici`, so a direct dependency is needed
+- TLS still uses the URL hostname for SNI and certificate checks
+
+**Consequences:**
+
+- **Positive:**
+  - DNS rebinding can't bypass validation
+  - Tests can inject `fetch` and DNS at one seam
+- **Negative:**
+  - One more runtime dependency to keep updated
+  - Each hop opens a fresh connection and doesn't reuse a pool
+
+**Alternatives considered:**
+
+- `node:http` with a custom `lookup`: No dependency, but needs hand-written
+  decompression and `Response` conversion
+- Validate again after connecting: Detects rebinding only after the request
+  has been sent
+
 ---
 
 ## Future considerations

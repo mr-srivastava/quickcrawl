@@ -1,4 +1,5 @@
-import type { CrawlContext, CrawlWorkflow } from './types';
+import type { CompletedContext, CrawlContext, CrawlWorkflow } from './types';
+import { crawlFailure } from './errors';
 import {
   cleanDocument,
   convertToMarkdown,
@@ -11,11 +12,14 @@ type InitialContext = Extract<CrawlContext, { stage: 'initial' }>;
 
 /**
  * Creates a crawl workflow that fetches a URL, extracts metadata, parses and cleans HTML, and converts to markdown.
- * Pass `{ stage: 'initial', url }` to run(); the result is a CrawlContext (typically 'completed', but could be any stage).
+ * Pass `{ stage: 'initial', url }` to run(); the result is the 'completed' context. Failures reject with a CrawlError.
  */
 export function createCrawlWorkflow(): CrawlWorkflow {
   return {
-    async run(initial: InitialContext, options = {}): Promise<CrawlContext> {
+    async run(
+      initial: InitialContext,
+      options = {},
+    ): Promise<CompletedContext> {
       const controller = new AbortController();
       const abort = () => controller.abort(options.signal?.reason);
       options.signal?.addEventListener('abort', abort, { once: true });
@@ -38,11 +42,11 @@ export function createCrawlWorkflow(): CrawlWorkflow {
           controller.signal.aborted &&
           controller.signal.reason === 'timeout'
         ) {
-          throw {
+          throw crawlFailure({
             type: 'timeout',
             timeoutMs: options.timeoutMs ?? 0,
             stage: 'workflow',
-          } satisfies import('./types').CrawlError;
+          });
         }
         throw error;
       } finally {

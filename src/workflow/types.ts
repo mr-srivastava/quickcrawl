@@ -3,7 +3,6 @@
  * Each task receives TInput and returns Promise<TOutput>.
  */
 export interface Task<TInput, TOutput = TInput> {
-  name: string;
   run: (ctx: TInput, signal?: AbortSignal) => Promise<TOutput>;
 }
 

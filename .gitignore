@@ -39,6 +39,7 @@ tmp/
 
 # misc
 .DS_Store
+.serena/
 
 # build
 dist/

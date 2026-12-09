@@ -1,7 +1,6 @@
 import * as cheerio from 'cheerio';
 import type { CrawlContext, Metadata } from '../types';
 import type { Task } from '../../../workflow/types';
-import { TASK_NAMES } from '../constants';
 import { createModuleLogger } from '../../../lib/logger';
 
 const taskLogger = createModuleLogger('task:extractMetadata');
@@ -59,6 +58,5 @@ async function extractMetadataTask(ctx: Input): Promise<Output> {
 }
 
 export const extractMetadata: Task<Input, Output> = {
-  name: TASK_NAMES.EXTRACT_METADATA,
   run: extractMetadataTask,
 } as const;

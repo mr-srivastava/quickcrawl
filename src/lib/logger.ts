@@ -1,13 +1,14 @@
 import pino from 'pino';
-
-const isDevelopment = process.env.NODE_ENV === 'development';
+import { IS_DEVELOPMENT, LOG_LEVEL, NODE_ENV } from '../config';
+import { requestContextMixin } from './requestContext';
 
 export const logger = pino({
-  level: process.env.LOG_LEVEL ?? (isDevelopment ? 'debug' : 'info'),
+  level: LOG_LEVEL ?? (IS_DEVELOPMENT ? 'debug' : 'info'),
+  mixin: requestContextMixin,
   base: {
-    env: process.env.NODE_ENV ?? 'development',
+    env: NODE_ENV ?? 'development',
   },
-  transport: isDevelopment
+  transport: IS_DEVELOPMENT
     ? {
         target: 'pino-pretty',
         options: {

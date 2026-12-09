@@ -85,6 +85,7 @@ The URL must meet these requirements:
 - It must not contain a username or password.
 - Its hostname must resolve to public IP addresses.
 - Every followed redirect must also resolve to public IP addresses.
+- The connection uses the validated addresses, not a fresh DNS lookup.
 
 QuickCrawl rejects localhost, private, link-local, reserved, multicast, and
 other non-public destinations. It follows at most five redirects.
@@ -128,7 +129,7 @@ Known fields include:
 
 An invalid request body returns `422 Unprocessable Entity`. This includes
 malformed JSON and JSON that doesn't match the request schema. The `details`
-array contains Valibot validation issues when schema validation runs and is empty
+array contains Zod validation issues when schema validation runs and is empty
 when the JSON itself can't be parsed.
 
 ```json
@@ -167,6 +168,9 @@ error type.
 | `timeout`       |       `504` | The crawl exceeded its server-side timeout.                     |
 | `unknown`       |       `500` | An unexpected failure occurred.                                 |
 
+The `type` field is always one of the values above, `validation_error`, or
+`rate_limit`.
+
 The API returns stable, general messages for network and unexpected failures.
 It records the underlying error in server logs without exposing internal
 details in the response.
@@ -185,6 +189,15 @@ Requests` and a `Retry-After` header measured in seconds.
   }
 }
 ```
+
+## Request IDs
+
+Every response includes an `X-Request-Id` header. The server reuses the value
+of an incoming `X-Request-Id` header when the caller sends one and otherwise
+generates a UUID. Every server log entry written while handling the
+request, including rate-limit, workflow, and fetch logs, includes the same value as
+`requestId`, so you can quote it when reporting a problem. Browsers can read
+the header on cross-origin requests.
 
 ## Rate limiting
 
@@ -211,8 +224,10 @@ TRUST_PROXY=false
 
 ## Caching
 
-QuickCrawl caches successful crawl results in memory by exact URL. Failed
-results aren't cached.
+QuickCrawl caches successful crawl results in memory by normalized URL, so
+`https://example.com`, `https://example.com/`, and `https://example.com/#top`
+share one entry. Concurrent requests for the same uncached page share one
+crawl. Failed results aren't cached.
 
 The cache expires entries after five minutes by default and stores at most 100
 entries. When it reaches capacity, it removes the least recently stored or

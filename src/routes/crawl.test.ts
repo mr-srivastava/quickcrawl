@@ -28,6 +28,53 @@ describe('Crawl routes', () => {
     });
   });
 
+  test('POST /crawl returns Zod issues with plain key paths', async () => {
+    const res = await app.request('/crawl', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject({
+      error: { details: [{ path: ['url'] }] },
+    });
+  });
+
+  test('responses carry an X-Request-Id header', async () => {
+    const res = await app.request('/crawl', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ url: 'https://example.com' }),
+    });
+    expect(res.headers.get('x-request-id')).toMatch(/^[\w-]+$/);
+  });
+
+  test('reuses a caller-supplied X-Request-Id', async () => {
+    const res = await app.request('/crawl', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-request-id': 'caller-123',
+      },
+      body: JSON.stringify({ url: 'ftp://example.com' }),
+    });
+    expect(res.status).toBe(422);
+    expect(res.headers.get('x-request-id')).toBe('caller-123');
+  });
+
+  test('exposes X-Request-Id to browsers through CORS', async () => {
+    const res = await app.request('/crawl', {
+      method: 'OPTIONS',
+      headers: {
+        origin: 'https://example.org',
+        'access-control-request-method': 'POST',
+      },
+    });
+    expect(res.headers.get('access-control-expose-headers')).toContain(
+      'X-Request-Id',
+    );
+  });
+
   test('POST /crawl rejects malformed JSON with the standard error envelope', async () => {
     const res = await app.request('/crawl', {
       method: 'POST',

@@ -12,6 +12,39 @@
   let { init }: { init: DocsPageInit } = $props();
 
   const rateLimitWindowSec = $derived(init.rateLimit.windowMs / 1000);
+
+  const environmentRows = $derived([
+    {
+      name: 'TRUST_PROXY',
+      value: String(init.trustProxy),
+      description: 'Trust a proxy that overwrites X-Forwarded-For',
+    },
+    {
+      name: 'RATE_LIMIT_MAX_REQUESTS',
+      value: String(init.rateLimit.maxRequests),
+      description: 'Max requests per window',
+    },
+    {
+      name: 'RATE_LIMIT_WINDOW_MS',
+      value: String(init.rateLimit.windowMs),
+      description: 'Window (ms)',
+    },
+    {
+      name: 'CACHE_TTL_MS',
+      value: String(init.cacheTtlMs),
+      description: 'Cache TTL',
+    },
+    {
+      name: 'CACHE_MAX_SIZE',
+      value: String(init.cacheMaxSize),
+      description: 'Max cache entries',
+    },
+  ]);
+
+  const cellClass =
+    'border border-border px-3 py-2 font-mono text-xs text-muted-foreground';
+  const headerClass =
+    'border border-border bg-surface-sunken px-3 py-2 text-left font-display text-sm font-medium text-foreground';
 </script>
 
 <div class="page-fold">
@@ -143,79 +176,19 @@
   <table class="my-4 w-full border-collapse text-sm">
     <thead>
       <tr>
-        <th
-          class="border border-border bg-surface-sunken px-3 py-2 text-left font-display text-sm font-medium text-foreground"
-        >
-          Variable
-        </th>
-        <th
-          class="border border-border bg-surface-sunken px-3 py-2 text-left font-display text-sm font-medium text-foreground"
-        >
-          Default
-        </th>
-        <th
-          class="border border-border bg-surface-sunken px-3 py-2 text-left font-display text-sm font-medium text-foreground"
-        >
-          Description
-        </th>
+        <th class={headerClass}>Variable</th>
+        <th class={headerClass}>Default</th>
+        <th class={headerClass}>Description</th>
       </tr>
     </thead>
     <tbody>
-      <tr>
-        <td class="border border-border px-3 py-2 font-mono text-xs text-muted-foreground">
-          TRUST_PROXY
-        </td>
-        <td class="border border-border px-3 py-2 font-mono text-xs text-muted-foreground">
-          {String(init.trustProxy)}
-        </td>
-        <td class="border border-border px-3 py-2 font-mono text-xs text-muted-foreground">
-          Trust a proxy that overwrites X-Forwarded-For
-        </td>
-      </tr>
-      <tr>
-        <td class="border border-border px-3 py-2 font-mono text-xs text-muted-foreground">
-          RATE_LIMIT_MAX_REQUESTS
-        </td>
-        <td class="border border-border px-3 py-2 font-mono text-xs text-muted-foreground">
-          {init.rateLimit.maxRequests}
-        </td>
-        <td class="border border-border px-3 py-2 font-mono text-xs text-muted-foreground">
-          Max requests per window
-        </td>
-      </tr>
-      <tr>
-        <td class="border border-border px-3 py-2 font-mono text-xs text-muted-foreground">
-          RATE_LIMIT_WINDOW_MS
-        </td>
-        <td class="border border-border px-3 py-2 font-mono text-xs text-muted-foreground">
-          {init.rateLimit.windowMs}
-        </td>
-        <td class="border border-border px-3 py-2 font-mono text-xs text-muted-foreground">
-          Window (ms)
-        </td>
-      </tr>
-      <tr>
-        <td class="border border-border px-3 py-2 font-mono text-xs text-muted-foreground">
-          CACHE_TTL_MS
-        </td>
-        <td class="border border-border px-3 py-2 font-mono text-xs text-muted-foreground">
-          {init.cacheTtlMs}
-        </td>
-        <td class="border border-border px-3 py-2 font-mono text-xs text-muted-foreground">
-          Cache TTL
-        </td>
-      </tr>
-      <tr>
-        <td class="border border-border px-3 py-2 font-mono text-xs text-muted-foreground">
-          CACHE_MAX_SIZE
-        </td>
-        <td class="border border-border px-3 py-2 font-mono text-xs text-muted-foreground">
-          {init.cacheMaxSize}
-        </td>
-        <td class="border border-border px-3 py-2 font-mono text-xs text-muted-foreground">
-          Max cache entries
-        </td>
-      </tr>
+      {#each environmentRows as row (row.name)}
+        <tr>
+          <td class={cellClass}>{row.name}</td>
+          <td class={cellClass}>{row.value}</td>
+          <td class={cellClass}>{row.description}</td>
+        </tr>
+      {/each}
     </tbody>
   </table>
 </article>

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { AlertCircle, RotateCcw } from '@lucide/svelte';
+  import { onDestroy } from 'svelte';
   import * as Alert from '$playground/ui/alert/index.js';
   import { Button } from '$playground/ui/button/index.js';
   import * as Empty from '$playground/ui/empty/index.js';
@@ -9,6 +10,7 @@
     playgroundErrorTitle,
   } from './lib/errors';
   import { LOADING_STAGES, type LoadingStage } from './lib/loading-stages';
+  import { RateLimitCountdown } from './lib/rate-limit-countdown.svelte';
   import type PlaygroundResults from './PlaygroundResults.svelte';
   import type { CrawlSuccess, PlaygroundState } from './types';
 
@@ -28,8 +30,8 @@
     onRetry?: () => void;
   } = $props();
 
-  let rateLimitRemaining = $state(0);
-  let rateLimitTimer: number | undefined;
+  const countdown = new RateLimitCountdown();
+  const rateLimitRemaining = $derived(countdown.remaining);
 
   const panelClass = $derived(
     panelState.type === 'idle'
@@ -48,28 +50,17 @@
   );
 
   $effect(() => {
-    if (rateLimitTimer !== undefined) {
-      window.clearInterval(rateLimitTimer);
-      rateLimitTimer = undefined;
-    }
-
     if (
-      panelState.type !== 'error' ||
-      panelState.error.kind !== 'rate_limit'
+      panelState.type === 'error' &&
+      panelState.error.kind === 'rate_limit'
     ) {
-      rateLimitRemaining = 0;
-      return;
+      countdown.start(panelState.error.retryAfterSeconds);
+    } else {
+      countdown.stop();
     }
-
-    rateLimitRemaining = panelState.error.retryAfterSeconds;
-    rateLimitTimer = window.setInterval(() => {
-      rateLimitRemaining = Math.max(0, rateLimitRemaining - 1);
-      if (rateLimitRemaining === 0 && rateLimitTimer !== undefined) {
-        window.clearInterval(rateLimitTimer);
-        rateLimitTimer = undefined;
-      }
-    }, 1000);
   });
+
+  onDestroy(() => countdown.stop());
 
   function focusOnMount(node: HTMLElement) {
     if (panelState.type === 'error' || panelState.type === 'cancelled') {

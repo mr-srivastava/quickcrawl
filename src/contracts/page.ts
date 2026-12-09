@@ -1,53 +1,53 @@
-import * as v from 'valibot';
+import { z } from 'zod';
 import { PlaygroundInitSchema } from './playground';
 
 export const APP_MOUNT_ID = 'app-root';
 
-const rateLimitSchema = v.object({
-  maxRequests: v.number(),
-  windowMs: v.number(),
+const rateLimitSchema = z.object({
+  maxRequests: z.number(),
+  windowMs: z.number(),
 });
 
-export const HomePageInitSchema = v.object({
-  page: v.literal('home'),
-  title: v.string(),
-  appName: v.string(),
-  tagline: v.string(),
-  exampleUrls: v.pipe(v.array(v.string()), v.minLength(1)),
+export const HomePageInitSchema = z.object({
+  page: z.literal('home'),
+  title: z.string(),
+  appName: z.string(),
+  tagline: z.string(),
+  exampleUrls: z.array(z.string()).min(1),
   rateLimit: rateLimitSchema,
 });
 
-export const PlaygroundPageInitSchema = v.object({
-  page: v.literal('playground'),
-  title: v.string(),
-  appName: v.string(),
+export const PlaygroundPageInitSchema = z.object({
+  page: z.literal('playground'),
+  title: z.string(),
+  appName: z.string(),
   playground: PlaygroundInitSchema,
-  baseUrl: v.string(),
+  baseUrl: z.string(),
 });
 
-export const DocsPageInitSchema = v.object({
-  page: v.literal('docs'),
-  title: v.string(),
-  appName: v.string(),
-  appVersion: v.string(),
-  baseUrl: v.string(),
+export const DocsPageInitSchema = z.object({
+  page: z.literal('docs'),
+  title: z.string(),
+  appName: z.string(),
+  appVersion: z.string(),
+  baseUrl: z.string(),
   rateLimit: rateLimitSchema,
-  trustProxy: v.boolean(),
-  cacheTtlMs: v.number(),
-  cacheMaxSize: v.number(),
-  healthExample: v.string(),
+  trustProxy: z.boolean(),
+  cacheTtlMs: z.number(),
+  cacheMaxSize: z.number(),
+  healthExample: z.string(),
 });
 
-export const PageInitSchema = v.union([
+export const PageInitSchema = z.discriminatedUnion('page', [
   HomePageInitSchema,
   PlaygroundPageInitSchema,
   DocsPageInitSchema,
 ]);
 
-export type HomePageInit = v.InferOutput<typeof HomePageInitSchema>;
-export type PlaygroundPageInit = v.InferOutput<typeof PlaygroundPageInitSchema>;
-export type DocsPageInit = v.InferOutput<typeof DocsPageInitSchema>;
-export type PageInit = v.InferOutput<typeof PageInitSchema>;
+export type HomePageInit = z.infer<typeof HomePageInitSchema>;
+export type PlaygroundPageInit = z.infer<typeof PlaygroundPageInitSchema>;
+export type DocsPageInit = z.infer<typeof DocsPageInitSchema>;
+export type PageInit = z.infer<typeof PageInitSchema>;
 
 export function serializePageInit(init: PageInit): string {
   return JSON.stringify(init);
@@ -55,8 +55,8 @@ export function serializePageInit(init: PageInit): string {
 
 export function parsePageInit(value: string | undefined): PageInit | undefined {
   try {
-    const parsed = v.safeParse(PageInitSchema, JSON.parse(value ?? 'null'));
-    return parsed.success ? parsed.output : undefined;
+    const parsed = PageInitSchema.safeParse(JSON.parse(value ?? 'null'));
+    return parsed.success ? parsed.data : undefined;
   } catch {
     return undefined;
   }

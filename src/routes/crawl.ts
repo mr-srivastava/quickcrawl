@@ -3,7 +3,6 @@ import { errorHandler, validationErrorResponse } from '../lib/errors';
 import { createModuleLogger } from '../lib/logger';
 import type { Crawler } from '../services/types';
 import { CrawlRequestSchema } from '../contracts/crawl';
-import * as v from 'valibot';
 
 export interface CrawlRoutesDependencies {
   crawler: Crawler;
@@ -15,12 +14,9 @@ export function createCrawlRoutes({
   rateLimit,
 }: CrawlRoutesDependencies): Hono {
   const routes = new Hono();
-  const apiLogger = createModuleLogger('api');
+  const requestLogger = createModuleLogger('api');
 
   routes.post('/crawl', rateLimit, async (c) => {
-    const requestId = crypto.randomUUID();
-    const requestLogger = apiLogger.child({ requestId });
-
     try {
       let body: unknown;
       try {
@@ -33,13 +29,13 @@ export function createCrawlRoutes({
         return validationErrorResponse(c, []);
       }
 
-      const parsed = v.safeParse(CrawlRequestSchema, body);
+      const parsed = CrawlRequestSchema.safeParse(body);
       if (!parsed.success) {
-        requestLogger.warn({ issues: parsed.issues }, 'Invalid input');
-        return validationErrorResponse(c, parsed.issues);
+        requestLogger.warn({ issues: parsed.error.issues }, 'Invalid input');
+        return validationErrorResponse(c, parsed.error.issues);
       }
 
-      const { url } = parsed.output;
+      const { url } = parsed.data;
       requestLogger.info({ url }, 'Crawl request received');
 
       const result = await crawler.crawlUrl(url, {

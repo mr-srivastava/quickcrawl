@@ -1,11 +1,7 @@
 // @vitest-environment jsdom
 
 import { describe, expect, test } from 'vitest';
-import {
-  formatValidationDetails,
-  playgroundErrorTitle,
-  syncPlaygroundUrl,
-} from './errors';
+import { formatValidationDetails, playgroundErrorTitle } from './errors';
 
 describe('playgroundErrorTitle', () => {
   test.each([
@@ -19,6 +15,7 @@ describe('playgroundErrorTitle', () => {
       'Rate limited',
     ],
     [{ kind: 'network', message: 'Network failed' }, 'Network error'],
+    [{ kind: 'render', message: 'Could not display' }, 'Display error'],
     [
       { kind: 'crawl', errorType: 'timeout', message: 'Timed out' },
       'Request timed out',
@@ -36,13 +33,5 @@ describe('formatValidationDetails', () => {
         { message: 'Required' },
       ]),
     ).toEqual(['url: Invalid URL', 'Required']);
-  });
-});
-
-describe('syncPlaygroundUrl', () => {
-  test('updates the url search param', () => {
-    window.history.replaceState({}, '', '/playground');
-    syncPlaygroundUrl('https://example.com');
-    expect(window.location.search).toBe('?url=https%3A%2F%2Fexample.com');
   });
 });

@@ -35,8 +35,12 @@
       `const data = await response.json();`,
   );
 
-  let curlOpen = $state(true);
-  let fetchOpen = $state(true);
+  const snippets = $derived([
+    { id: 'curl', icon: Terminal, code: curlSnippet },
+    { id: 'fetch', icon: Braces, code: fetchSnippet },
+  ]);
+
+  let open = $state({ curl: true, fetch: true });
 
   onDestroy(() => clipboard.destroy());
 </script>
@@ -44,72 +48,40 @@
 <section class="px-5 py-4 sm:px-7" aria-label="API code snippets">
   <Separator class="mb-4" />
   <div class="grid gap-4 lg:grid-cols-2">
-    <Collapsible.Root
-      bind:open={curlOpen}
-      class="overflow-hidden rounded-lg border border-border"
-    >
-      <div class="flex items-center justify-between gap-3 px-3 py-2">
-        <Collapsible.Trigger
-          class={buttonVariants({
-            variant: 'ghost',
-            size: 'sm',
-            class: 'font-mono text-xs text-muted-foreground',
-          })}
-        >
-          <Terminal data-icon="inline-start" />
-          curl
-        </Collapsible.Trigger>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          aria-live="polite"
-          onclick={(event) => {
-            event.stopPropagation();
-            clipboard.copy('curl', curlSnippet);
-          }}
-        >
-          <Copy data-icon="inline-start" />
-          {clipboard.copiedTarget === 'curl' ? 'Copied' : 'Copy'}
-        </Button>
-      </div>
-      <Collapsible.Content class="border-t border-border px-3 py-3">
-        <pre class="code-block">{curlSnippet}</pre>
-      </Collapsible.Content>
-    </Collapsible.Root>
-
-    <Collapsible.Root
-      bind:open={fetchOpen}
-      class="overflow-hidden rounded-lg border border-border"
-    >
-      <div class="flex items-center justify-between gap-3 px-3 py-2">
-        <Collapsible.Trigger
-          class={buttonVariants({
-            variant: 'ghost',
-            size: 'sm',
-            class: 'font-mono text-xs text-muted-foreground',
-          })}
-        >
-          <Braces data-icon="inline-start" />
-          fetch
-        </Collapsible.Trigger>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          aria-live="polite"
-          onclick={(event) => {
-            event.stopPropagation();
-            clipboard.copy('fetch', fetchSnippet);
-          }}
-        >
-          <Copy data-icon="inline-start" />
-          {clipboard.copiedTarget === 'fetch' ? 'Copied' : 'Copy'}
-        </Button>
-      </div>
-      <Collapsible.Content class="border-t border-border px-3 py-3">
-        <pre class="code-block">{fetchSnippet}</pre>
-      </Collapsible.Content>
-    </Collapsible.Root>
+    {#each snippets as snippet (snippet.id)}
+      <Collapsible.Root
+        bind:open={open[snippet.id as keyof typeof open]}
+        class="overflow-hidden rounded-lg border border-border"
+      >
+        <div class="flex items-center justify-between gap-3 px-3 py-2">
+          <Collapsible.Trigger
+            class={buttonVariants({
+              variant: 'ghost',
+              size: 'sm',
+              class: 'font-mono text-xs text-muted-foreground',
+            })}
+          >
+            <snippet.icon data-icon="inline-start" />
+            {snippet.id}
+          </Collapsible.Trigger>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-live="polite"
+            onclick={(event) => {
+              event.stopPropagation();
+              clipboard.copy(snippet.id, snippet.code);
+            }}
+          >
+            <Copy data-icon="inline-start" />
+            {clipboard.copiedTarget === snippet.id ? 'Copied' : 'Copy'}
+          </Button>
+        </div>
+        <Collapsible.Content class="border-t border-border px-3 py-3">
+          <pre class="code-block">{snippet.code}</pre>
+        </Collapsible.Content>
+      </Collapsible.Root>
+    {/each}
   </div>
 </section>

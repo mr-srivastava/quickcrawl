@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import { crawlPage, PlaygroundRequestError } from './api';
-  import { syncPlaygroundUrl } from './lib/errors';
+  import { syncPlaygroundUrl } from './lib/browser';
   import { loadRecentUrls, rememberUrl } from './lib/history';
   import { LOADING_STAGES } from './lib/loading-stages';
   import PlaygroundCommandBar from './PlaygroundCommandBar.svelte';
@@ -58,6 +58,22 @@
     }
   }
 
+  /** Loads the lazy result view; failures are display errors, not network errors. */
+  async function loadResultView(markdown: string) {
+    try {
+      const [{ default: component }, { renderMarkdown }] = await Promise.all([
+        import('./PlaygroundResults.svelte'),
+        import('./markdown'),
+      ]);
+      return { component, html: renderMarkdown(markdown) };
+    } catch {
+      throw new PlaygroundRequestError({
+        kind: 'render',
+        message: 'The result could not be displayed. Try again.',
+      });
+    }
+  }
+
   async function submit(url: string) {
     if (state.type === 'loading') return;
 
@@ -73,15 +89,11 @@
 
     try {
       const response = await crawlPage(init.endpoint, trimmed, controller.signal);
-      const [{ default: resultsComponent }, { renderMarkdown }] =
-        await Promise.all([
-          import('./PlaygroundResults.svelte'),
-          import('./markdown'),
-        ]);
+      const view = await loadResultView(response.data.markdown);
       if (controller.signal.aborted) return;
 
-      ResultsComponent = resultsComponent;
-      sanitizedPreviewHtml = renderMarkdown(response.data.markdown);
+      ResultsComponent = view.component;
+      sanitizedPreviewHtml = view.html;
       recentUrls = rememberUrl(trimmed);
       state = { type: 'success', url: trimmed, response };
     } catch (error) {
@@ -110,7 +122,7 @@
     const url = initialUrl.trim();
     if (autoStarted || url === '') return;
     autoStarted = true;
-    void submit(url);
+    untrack(() => void submit(url));
   });
 
   onDestroy(() => {

@@ -4,7 +4,7 @@ import { CrawlService } from './CrawlService';
 import type { CrawlWorkflow } from '../workflows/crawl/types';
 import { CacheService } from '../lib/cache';
 import type { Cache } from '../lib/cache';
-import type { CrawlResultData } from '../contracts/crawl';
+import type { CrawlResult, CrawlResultData } from '../contracts/crawl';
 
 describe('crawl services', () => {
   test('CrawlService preserves typed workflow errors', async () => {
@@ -65,8 +65,12 @@ describe('crawl services', () => {
         receivedSignal = options?.signal;
         return {
           ...initial,
-          stage: 'error',
-          error: { type: 'unknown', message: 'Stopped for test' },
+          stage: 'completed',
+          html: '<p>Example</p>',
+          metadata: {},
+          document: 'Example',
+          cleanedDocument: 'Example',
+          markdown: '# Example',
         };
       },
     };
@@ -78,7 +82,7 @@ describe('crawl services', () => {
     expect(receivedSignal).toBe(controller.signal);
   });
 
-  test('CachedCrawlService forwards caller cancellation on cache misses', async () => {
+  test('CachedCrawlService propagates caller cancellation on cache misses', async () => {
     const controller = new AbortController();
     let receivedSignal: AbortSignal | undefined;
     const crawler: Crawler = {
@@ -93,7 +97,8 @@ describe('crawl services', () => {
       new CacheService(60_000, 10),
     ).crawlUrl('https://example.com', { signal: controller.signal });
 
-    expect(receivedSignal).toBe(controller.signal);
+    expect(receivedSignal).toBeDefined();
+    expect(receivedSignal?.aborted).toBe(false);
   });
 
   test('CrawlService rejects malformed crawl-error objects', async () => {
@@ -114,6 +119,150 @@ describe('crawl services', () => {
         message: '[object Object]',
         cause: { type: 'timeout' },
       },
+    });
+  });
+
+  describe('CachedCrawlService request sharing', () => {
+    const page = { markdown: '# Shared' };
+
+    function deferredCrawler() {
+      const calls: { url: string; signal?: AbortSignal }[] = [];
+      let finish: (result: CrawlResult) => void = () => undefined;
+      const crawler: Crawler = {
+        crawlUrl(url, options) {
+          calls.push({ url, signal: options?.signal });
+          return new Promise<CrawlResult>((resolve) => {
+            finish = resolve;
+            options?.signal?.addEventListener('abort', () =>
+              resolve({
+                success: false,
+                error: { type: 'unknown', message: 'cancelled' },
+              }),
+            );
+          });
+        },
+      };
+      return { crawler, calls, finish: (r: CrawlResult) => finish(r) };
+    }
+
+    const newCache = () =>
+      new CacheService<string, CrawlResultData>(60_000, 10);
+
+    test('treats a trailing slash and a fragment as the same page', async () => {
+      let calls = 0;
+      const crawler: Crawler = {
+        async crawlUrl() {
+          calls += 1;
+          return { success: true, data: page };
+        },
+      };
+      const cached = new CachedCrawlService(crawler, newCache());
+
+      await cached.crawlUrl('https://example.com');
+      await cached.crawlUrl('https://example.com/');
+      await cached.crawlUrl('https://example.com/#top');
+      expect(calls).toBe(1);
+
+      await cached.crawlUrl('https://example.com/other');
+      expect(calls).toBe(2);
+    });
+
+    test('shares one crawl between concurrent callers', async () => {
+      const { crawler, calls, finish } = deferredCrawler();
+      const cached = new CachedCrawlService(crawler, newCache());
+
+      const first = cached.crawlUrl('https://example.com');
+      const second = cached.crawlUrl('https://example.com/');
+      finish({ success: true, data: page });
+
+      expect(await first).toEqual({ success: true, data: page });
+      expect(await second).toEqual({ success: true, data: page });
+      expect(calls).toHaveLength(1);
+    });
+
+    test('does not cache or share a failed crawl afterwards', async () => {
+      let calls = 0;
+      const crawler: Crawler = {
+        async crawlUrl() {
+          calls += 1;
+          return {
+            success: false,
+            error: { type: 'timeout', timeoutMs: 1, stage: 'workflow' },
+          };
+        },
+      };
+      const cached = new CachedCrawlService(crawler, newCache());
+
+      await cached.crawlUrl('https://example.com');
+      await cached.crawlUrl('https://example.com');
+      expect(calls).toBe(2);
+    });
+
+    test('keeps the crawl running while another caller still waits', async () => {
+      const { crawler, calls, finish } = deferredCrawler();
+      const cached = new CachedCrawlService(crawler, newCache());
+      const leaving = new AbortController();
+
+      const first = cached.crawlUrl('https://example.com', {
+        signal: leaving.signal,
+      });
+      const second = cached.crawlUrl('https://example.com');
+      leaving.abort();
+
+      expect(calls[0].signal?.aborted).toBe(false);
+      finish({ success: true, data: page });
+      expect((await first).success).toBe(true);
+      expect((await second).success).toBe(true);
+    });
+
+    test('cancels the crawl once every caller has cancelled', async () => {
+      const { crawler, calls } = deferredCrawler();
+      const cached = new CachedCrawlService(crawler, newCache());
+      const a = new AbortController();
+      const b = new AbortController();
+
+      const first = cached.crawlUrl('https://example.com', {
+        signal: a.signal,
+      });
+      const second = cached.crawlUrl('https://example.com', {
+        signal: b.signal,
+      });
+      a.abort();
+      expect(calls[0].signal?.aborted).toBe(false);
+      b.abort();
+
+      expect(calls[0].signal?.aborted).toBe(true);
+      expect((await first).success).toBe(false);
+      expect((await second).success).toBe(false);
+    });
+
+    test('starts a fresh crawl instead of joining a cancelled one', async () => {
+      const { crawler, calls, finish } = deferredCrawler();
+      const cached = new CachedCrawlService(crawler, newCache());
+      const gone = new AbortController();
+
+      const cancelled = cached.crawlUrl('https://example.com', {
+        signal: gone.signal,
+      });
+      gone.abort();
+      const fresh = cached.crawlUrl('https://example.com');
+      expect(calls).toHaveLength(2);
+
+      finish({ success: true, data: page });
+      expect((await fresh).success).toBe(true);
+      await cancelled;
+    });
+
+    test('an already-cancelled caller cancels a crawl it started alone', async () => {
+      const { crawler, calls } = deferredCrawler();
+      const cached = new CachedCrawlService(crawler, newCache());
+      const done = AbortSignal.abort();
+
+      const result = await cached.crawlUrl('https://example.com', {
+        signal: done,
+      });
+      expect(calls[0].signal?.aborted).toBe(true);
+      expect(result.success).toBe(false);
     });
   });
 });

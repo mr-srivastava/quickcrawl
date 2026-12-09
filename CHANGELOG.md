@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added an `X-Request-Id` response header that reuses a caller-supplied value.
+  Every log line written while handling the request carries the same
+  `requestId`, including rate-limit, workflow, and fetch logs.
 - Added a dedicated `/playground` workspace route with command-bar crawl UX,
   Get code snippets, session recent-URL history, and a split output panel.
 - Added semantic surface and status color tokens for light and dark themes.
@@ -20,8 +23,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added a Vite browser build and explicit route for the playground asset.
 - Added a 15 KiB gzip budget for the initial playground bundle.
 
+- Concurrent requests for the same uncached page now share one crawl, and the
+  cache treats URLs that differ only by a fragment or a bare-host trailing
+  slash as the same page.
+- The response error body is now typed per error: only `validation_error`
+  carries `details`. The wire format is unchanged.
+
+### Security
+
+- Crawl requests now connect only to the addresses that passed URL-safety
+  validation, which closes a DNS-rebinding gap. The fetch path uses `undici`.
+- Blocked IPv6 forms that embed IPv4 addresses, including `::ffff:7f00:1`,
+  NAT64 (`64:ff9b::/96`), and 6to4, as well as documentation, Teredo,
+  site-local, and discard ranges.
+- Validation failures such as rejected URLs are no longer retried.
+
 ### Changed
 
+- Crawl failures are now thrown as `Error` objects that carry a stack trace
+  and still match `CrawlError`, so logs show where a failure started.
+- The API response `error.type` is now a closed set (crawl error types plus
+  `validation_error` and `rate_limit`) instead of any string.
+- Removed the unused `error` workflow stage, task names, and the
+  "Workflow incomplete" path; `CrawlWorkflow.run` now returns the completed
+  context or rejects with a `CrawlError`.
+- Standardized on Zod for all runtime schemas and removed Valibot. The
+  `details` entries in `422` validation responses are now Zod issues.
 - Split marketing home (`/`) from the interactive playground workspace and
   updated navigation to Home, Playground, and API.
 - Redesigned playground results around Markdown and JSON tabs with elevated

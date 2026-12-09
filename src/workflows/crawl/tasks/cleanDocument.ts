@@ -1,7 +1,6 @@
 import * as cheerio from 'cheerio';
 import type { CrawlContext } from '../types';
 import type { Task } from '../../../workflow/types';
-import { TASK_NAMES } from '../constants';
 import { createModuleLogger } from '../../../lib/logger';
 
 const taskLogger = createModuleLogger('task:cleanDocument');
@@ -74,6 +73,5 @@ async function cleanDocumentTask(ctx: Input): Promise<Output> {
 }
 
 export const cleanDocument: Task<Input, Output> = {
-  name: TASK_NAMES.CLEAN_DOCUMENT,
   run: cleanDocumentTask,
 } as const;

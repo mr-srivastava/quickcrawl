@@ -1,14 +1,12 @@
 import pRetry from 'p-retry';
 import type { CrawlContext } from '../types';
 import type { Task } from '../../../workflow/types';
-import { TASK_NAMES } from '../constants';
-import { anyAbortSignal } from '../../../lib/abortSignal';
 import { createModuleLogger } from '../../../lib/logger';
-import { assertSafeCrawlUrl } from '../urlSafety';
+import { safeFetch, type SafeFetchResult } from '../safeFetch';
+import { crawlFailure } from '../errors';
 import { isCrawlError } from '../types';
 
 const taskLogger = createModuleLogger('task:fetchHtml');
-const FETCH_TIMEOUT_MS = 15_000;
 const RETRIES = 2;
 
 type Input = Extract<CrawlContext, { stage: 'initial' }>;
@@ -21,13 +19,21 @@ async function fetchHtmlTask(
   taskLogger.debug({ url: ctx.url }, 'Starting HTML fetch');
   const startTime = Date.now();
 
-  let response: Response;
+  let fetched: SafeFetchResult;
   try {
-    response = await pRetry(
-      () => fetchFollowingSafeRedirects(ctx.url, signal),
+    fetched = await pRetry(
+      () =>
+        safeFetch(ctx.url, {
+          signal,
+          headers: {
+            'User-Agent': 'Quickcrawl/1.0 (+https://github.com/quickcrawl)',
+          },
+        }),
       {
         retries: RETRIES,
         signal,
+        // Validation and redirect-limit failures are deterministic.
+        shouldRetry: ({ error }) => !isCrawlError(error),
         onFailedAttempt: (err) => {
           taskLogger.warn(
             {
@@ -43,14 +49,27 @@ async function fetchHtmlTask(
   } catch (error) {
     if (isCrawlError(error)) throw error;
     if (signal?.aborted) throw new DOMException('Crawl aborted', 'AbortError');
-    throw {
+    throw crawlFailure({
       type: 'network_error',
       message:
         error instanceof Error ? error.message : 'Network request failed',
       cause: error instanceof Error ? error.message : undefined,
-    } satisfies import('../types').CrawlError;
+    });
   }
 
+  const { response, close } = fetched;
+  try {
+    return await readResponse(ctx, response, startTime);
+  } finally {
+    await close();
+  }
+}
+
+async function readResponse(
+  ctx: Input,
+  response: SafeFetchResult['response'],
+  startTime: number,
+): Promise<Output> {
   if (!response.ok) {
     taskLogger.error(
       {
@@ -60,12 +79,12 @@ async function fetchHtmlTask(
       },
       'Fetch failed with non-OK status',
     );
-    throw {
+    throw crawlFailure({
       type: 'fetch_failed',
       status: response.status,
       statusText: response.statusText,
       url: response.url || ctx.url,
-    } satisfies import('../types').CrawlError;
+    });
   }
 
   const html = await response.text();
@@ -86,38 +105,6 @@ async function fetchHtmlTask(
   };
 }
 
-async function fetchFollowingSafeRedirects(
-  initialUrl: string,
-  signal?: AbortSignal,
-): Promise<Response> {
-  let currentUrl = initialUrl;
-  for (let redirects = 0; redirects <= 5; redirects += 1) {
-    const safeUrl = await assertSafeCrawlUrl(currentUrl);
-    const timeoutSignal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
-    const requestSignal = signal
-      ? anyAbortSignal([signal, timeoutSignal])
-      : timeoutSignal;
-    const response = await fetch(safeUrl, {
-      signal: requestSignal,
-      redirect: 'manual',
-      headers: {
-        'User-Agent': 'Quickcrawl/1.0 (+https://github.com/quickcrawl)',
-      },
-    });
-    if (![301, 302, 303, 307, 308].includes(response.status)) return response;
-
-    const location = response.headers.get('location');
-    await response.body?.cancel();
-    if (!location) return response;
-    currentUrl = new URL(location, safeUrl).toString();
-  }
-  throw {
-    type: 'network_error',
-    message: 'Too many redirects',
-  } satisfies import('../types').CrawlError;
-}
-
 export const fetchHtml: Task<Input, Output> = {
-  name: TASK_NAMES.FETCH_HTML,
   run: fetchHtmlTask,
 } as const;
