@@ -8,6 +8,9 @@
   --font-sans: 'Manrope', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
+  --shadow-card:
+    0 1px 2px rgb(16 25 35 / 0.03), 0 12px 40px rgb(16 25 35 / 0.06);
+
   /* Surface layers */
   --color-surface-base: #f8f9fb;
   --color-surface-raised: #ffffff;
@@ -23,13 +26,11 @@
 
   --color-accent: #1473e6;
   --color-accent-hover: #0c5fc2;
-  --color-accent-soft: #e8f2fc;
   --color-accent-subtle: #e8f2fc;
 
   --color-border: #dce3eb;
 
   --color-danger: #b91c1c;
-  --color-danger-bg: #fef2f2;
 
   /* Semantic status colors */
   --color-success: #15803d;
@@ -158,11 +159,11 @@
   }
 
   .card-editorial {
-    @apply rounded-2xl border border-border bg-surface-raised shadow-[0_1px_2px_rgb(16_25_35/0.03),0_12px_40px_rgb(16_25_35/0.06)];
+    @apply rounded-2xl border border-border bg-surface-raised shadow-card;
   }
 
   .surface-raised {
-    @apply rounded-2xl border border-border bg-surface-raised shadow-[0_1px_2px_rgb(16_25_35/0.03),0_12px_40px_rgb(16_25_35/0.06)];
+    @apply rounded-2xl border border-border bg-surface-raised shadow-card;
   }
 
   .nav-link {
@@ -355,7 +356,7 @@
   }
 
   .output-panel {
-    @apply overflow-hidden rounded-2xl border border-border bg-surface-raised shadow-[0_1px_2px_rgb(16_25_35/0.03),0_12px_40px_rgb(16_25_35/0.06)] outline-none;
+    @apply overflow-hidden rounded-2xl border border-border bg-surface-raised shadow-card outline-none;
   }
 
   .output-panel-idle {
