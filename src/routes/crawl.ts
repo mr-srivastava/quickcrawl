@@ -1,4 +1,5 @@
 import { Hono, type MiddlewareHandler } from 'hono';
+import type { RequestIdVariables } from 'hono/request-id';
 import { errorHandler, validationErrorResponse } from '../lib/errors';
 import { createModuleLogger } from '../lib/logger';
 import type { Crawler } from '../services/types';
@@ -12,12 +13,12 @@ export interface CrawlRoutesDependencies {
 export function createCrawlRoutes({
   crawler,
   rateLimit,
-}: CrawlRoutesDependencies): Hono {
-  const routes = new Hono();
+}: CrawlRoutesDependencies): Hono<{ Variables: RequestIdVariables }> {
+  const routes = new Hono<{ Variables: RequestIdVariables }>();
   const apiLogger = createModuleLogger('api');
 
   routes.post('/crawl', rateLimit, async (c) => {
-    const requestId = crypto.randomUUID();
+    const requestId = c.get('requestId');
     const requestLogger = apiLogger.child({ requestId });
 
     try {
