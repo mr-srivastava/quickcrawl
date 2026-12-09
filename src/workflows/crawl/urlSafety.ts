@@ -14,13 +14,6 @@ export interface SafeCrawlTarget {
 
 const BLOCKED_HOSTNAMES = new Set(['localhost', 'localhost.localdomain']);
 
-export async function assertSafeCrawlUrl(
-  value: string,
-  resolve?: LookupAll,
-): Promise<URL> {
-  return (await resolveSafeCrawlTarget(value, resolve)).url;
-}
-
 /**
  * Validates a crawl URL and returns the addresses it resolved to, so callers
  * can connect to exactly those addresses instead of resolving again.

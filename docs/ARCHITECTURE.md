@@ -150,8 +150,7 @@ User-controlled crawl targets create a server-side request forgery risk. The
 fetch path treats URL safety as a workflow invariant, not just an API input
 check.
 
-Before each request, `resolveSafeCrawlTarget` (`assertSafeCrawlUrl` returns just
-its URL) enforces these rules:
+Before each request, `resolveSafeCrawlTarget` enforces these rules:
 
 - The URL uses HTTP or HTTPS.
 - The URL contains no username or password.

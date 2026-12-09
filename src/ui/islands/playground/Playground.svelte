@@ -58,6 +58,22 @@
     }
   }
 
+  /** Loads the lazy result view; failures are display errors, not network errors. */
+  async function loadResultView(markdown: string) {
+    try {
+      const [{ default: component }, { renderMarkdown }] = await Promise.all([
+        import('./PlaygroundResults.svelte'),
+        import('./markdown'),
+      ]);
+      return { component, html: renderMarkdown(markdown) };
+    } catch {
+      throw new PlaygroundRequestError({
+        kind: 'render',
+        message: 'The result could not be displayed. Try again.',
+      });
+    }
+  }
+
   async function submit(url: string) {
     if (state.type === 'loading') return;
 
@@ -73,25 +89,11 @@
 
     try {
       const response = await crawlPage(init.endpoint, trimmed, controller.signal);
-      let resultsComponent: typeof PlaygroundResults;
-      let previewHtml: string;
-      try {
-        const [{ default: results }, { renderMarkdown }] = await Promise.all([
-          import('./PlaygroundResults.svelte'),
-          import('./markdown'),
-        ]);
-        resultsComponent = results;
-        previewHtml = renderMarkdown(response.data.markdown);
-      } catch {
-        throw new PlaygroundRequestError({
-          kind: 'render',
-          message: 'The result could not be displayed. Try again.',
-        });
-      }
+      const view = await loadResultView(response.data.markdown);
       if (controller.signal.aborted) return;
 
-      ResultsComponent = resultsComponent;
-      sanitizedPreviewHtml = previewHtml;
+      ResultsComponent = view.component;
+      sanitizedPreviewHtml = view.html;
       recentUrls = rememberUrl(trimmed);
       state = { type: 'success', url: trimmed, response };
     } catch (error) {
