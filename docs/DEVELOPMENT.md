@@ -73,26 +73,25 @@ Don't commit `.env` or production credentials. When you add a variable, update
 
 Run scripts through pnpm so local and hosted builds use the same toolchain.
 
-| Command                      | Purpose                                                   |
-| ---------------------------- | --------------------------------------------------------- |
-| `pnpm run dev`               | Runs the server, Svelte, and Tailwind watchers.           |
-| `pnpm run dev:client`        | Watches and rebuilds the Svelte client application.       |
-| `pnpm run dev:css`           | Watches and recompiles Tailwind CSS.                      |
-| `pnpm run build:assets`      | Generates the browser JavaScript and stylesheet.          |
-| `pnpm run build:client`      | Generates the Svelte client browser bundle.               |
-| `pnpm run build:css`         | Generates minified `public/styles.css`.                   |
-| `pnpm run format`            | Formats supported repository files with Oxfmt.            |
-| `pnpm run format:check`      | Checks formatting without changing files.                 |
-| `pnpm run lint`              | Runs Oxlint, including type-aware TypeScript rules.       |
-| `pnpm run lint:fix`          | Applies Oxlint's safe automatic fixes.                    |
-| `pnpm run typecheck`         | Runs TypeScript without emitting files.                   |
-| `pnpm test`                  | Runs the Vitest suite once.                               |
-| `pnpm run test:watch`        | Runs Vitest in watch mode.                                |
-| `pnpm run build`             | Generates CSS and bundles the server with Rolldown.       |
-| `pnpm run check:client-size` | Enforces the initial app bundle's 80 KiB gzip limit.      |
-| `pnpm run check`             | Runs all checks, the build, and the client bundle budget. |
-| `pnpm start`                 | Runs `dist/server.js`.                                    |
-| `pnpm run dev:vercel`        | Runs the application through Vercel CLI.                  |
+| Command                 | Purpose                                             |
+| ----------------------- | --------------------------------------------------- |
+| `pnpm run dev`          | Runs the server, Svelte, and Tailwind watchers.     |
+| `pnpm run dev:client`   | Watches and rebuilds the Svelte client application. |
+| `pnpm run dev:css`      | Watches and recompiles Tailwind CSS.                |
+| `pnpm run build:assets` | Generates the browser JavaScript and stylesheet.    |
+| `pnpm run build:client` | Generates the Svelte client browser bundle.         |
+| `pnpm run build:css`    | Generates minified `public/styles.css`.             |
+| `pnpm run format`       | Formats supported repository files with Oxfmt.      |
+| `pnpm run format:check` | Checks formatting without changing files.           |
+| `pnpm run lint`         | Runs Oxlint, including type-aware TypeScript rules. |
+| `pnpm run lint:fix`     | Applies Oxlint's safe automatic fixes.              |
+| `pnpm run typecheck`    | Runs TypeScript without emitting files.             |
+| `pnpm test`             | Runs the Vitest suite once.                         |
+| `pnpm run test:watch`   | Runs Vitest in watch mode.                          |
+| `pnpm run build`        | Generates CSS and bundles the server with Rolldown. |
+| `pnpm run check`        | Runs formatting, lint, types, tests, and the build. |
+| `pnpm start`            | Runs `dist/server.js`.                              |
+| `pnpm run dev:vercel`   | Runs the application through Vercel CLI.            |
 
 `public/styles.css` and `public/assets/` are generated output. Change
 `src/ui/styles/input.css`, the Hono document shell, or the Svelte application source,
