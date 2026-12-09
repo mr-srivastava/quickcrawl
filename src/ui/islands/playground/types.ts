@@ -8,6 +8,7 @@ export type PlaygroundError =
   | { kind: 'rate_limit'; retryAfterSeconds: number; message: string }
   | { kind: 'crawl'; errorType: string; message: string }
   | { kind: 'network'; message: string }
+  | { kind: 'render'; message: string }
   | { kind: 'invalid_response'; message: string };
 
 export type PlaygroundState =

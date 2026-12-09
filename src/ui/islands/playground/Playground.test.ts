@@ -11,6 +11,7 @@ import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import Playground from './Playground.svelte';
+import { RateLimitCountdown } from './lib/rate-limit-countdown.svelte';
 import { renderMarkdown } from './markdown';
 
 const init = {
@@ -310,6 +311,99 @@ describe('Playground', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeVisible();
   });
 
+  test('ignores a response that arrives after the crawl was cancelled', async () => {
+    const user = userEvent.setup();
+    let resolveResponse: ((response: Response) => void) | undefined;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        () =>
+          new Promise<Response>((resolve) => {
+            resolveResponse = resolve;
+          }),
+      ),
+    );
+    render(Playground, {
+      props: { init, baseUrl: 'http://localhost:3000' },
+    });
+
+    await user.type(screen.getByLabelText('Page URL'), 'https://example.com');
+    await user.click(screen.getByRole('button', { name: 'Start crawling' }));
+    await user.click(screen.getByRole('button', { name: 'Stop' }));
+    expect(await screen.findByText('Crawl cancelled')).toBeVisible();
+
+    resolveResponse?.(successResponse({ markdown: '# Late' }));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(screen.getByText('Crawl cancelled')).toBeVisible();
+    expect(screen.queryByText('Success')).toBeNull();
+  });
+
+  test('can crawl again after cancelling', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi
+      .fn<() => Promise<Response>>()
+      .mockImplementationOnce(() => new Promise<Response>(() => undefined))
+      .mockImplementation(() =>
+        Promise.resolve(
+          successResponse({ markdown: '# Second', title: 'Second title' }),
+        ),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+    render(Playground, {
+      props: { init, baseUrl: 'http://localhost:3000' },
+    });
+
+    await user.type(screen.getByLabelText('Page URL'), 'https://example.com');
+    await user.click(screen.getByRole('button', { name: 'Start crawling' }));
+    await user.click(screen.getByRole('button', { name: 'Stop' }));
+    await user.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    expect(
+      await screen.findByText('Success', {}, { timeout: 5000 }),
+    ).toBeVisible();
+    expect(screen.getByText('Second title')).toBeVisible();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  test('retries the last URL after a failed crawl', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi
+      .fn<() => Promise<Response>>()
+      .mockImplementationOnce(() =>
+        Promise.resolve(
+          new Response(
+            JSON.stringify({
+              success: false,
+              error: { type: 'fetch_failed', message: 'Fetch failed: 502' },
+            }),
+            { status: 502, headers: { 'Content-Type': 'application/json' } },
+          ),
+        ),
+      )
+      .mockImplementation(() =>
+        Promise.resolve(
+          successResponse({ markdown: '# Ok', title: 'Recovered' }),
+        ),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+    render(Playground, {
+      props: { init, baseUrl: 'http://localhost:3000' },
+    });
+
+    await user.type(screen.getByLabelText('Page URL'), 'https://example.com');
+    await user.click(screen.getByRole('button', { name: 'Start crawling' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Fetch failed');
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(
+      await screen.findByText('Success', {}, { timeout: 5000 }),
+    ).toBeVisible();
+    expect(screen.getByText('Recovered')).toBeVisible();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   test('shows a rate-limit countdown and enables retry afterward', async () => {
     vi.useFakeTimers();
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
@@ -345,6 +439,45 @@ describe('Playground', () => {
 
     await vi.advanceTimersByTimeAsync(2000);
     expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled();
+    vi.useRealTimers();
+  });
+
+  test('stops the rate-limit countdown timer when unmounted', async () => {
+    vi.useFakeTimers();
+    const stopSpy = vi.spyOn(RateLimitCountdown.prototype, 'stop');
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          new Response(
+            JSON.stringify({
+              success: false,
+              error: { type: 'rate_limit', message: 'Rate limit exceeded' },
+            }),
+            {
+              status: 429,
+              headers: {
+                'Content-Type': 'application/json',
+                'Retry-After': '30',
+              },
+            },
+          ),
+        ),
+      ),
+    );
+    render(Playground, {
+      props: { init, baseUrl: 'http://localhost:3000' },
+    });
+
+    await user.type(screen.getByLabelText('Page URL'), 'https://example.com');
+    await user.click(screen.getByRole('button', { name: 'Start crawling' }));
+    expect(await screen.findByText('Rate limited')).toBeVisible();
+
+    const stopCallsBeforeUnmount = stopSpy.mock.calls.length;
+
+    cleanup();
+    expect(stopSpy.mock.calls.length).toBeGreaterThan(stopCallsBeforeUnmount);
     vi.useRealTimers();
   });
 });

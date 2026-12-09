@@ -15,6 +15,7 @@ describe('playgroundErrorTitle', () => {
       'Rate limited',
     ],
     [{ kind: 'network', message: 'Network failed' }, 'Network error'],
+    [{ kind: 'render', message: 'Could not display' }, 'Display error'],
     [
       { kind: 'crawl', errorType: 'timeout', message: 'Timed out' },
       'Request timed out',
