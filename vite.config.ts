@@ -12,6 +12,9 @@ export default defineConfig({
     },
     conditions: ['browser'],
   },
+  // Library mode doesn't replace this, and browsers have no `process`.
+  // tailwind-variants reads it unguarded.
+  define: { 'process.env.NODE_ENV': JSON.stringify('production') },
   build: {
     emptyOutDir: true,
     lib: {
