@@ -83,7 +83,6 @@ Each task declares one input context and one output context.
 
 ```typescript
 export interface Task<TInput, TOutput> {
-  readonly name: string;
   run(input: TInput, signal?: AbortSignal): Promise<TOutput>;
 }
 ```
@@ -247,7 +246,6 @@ type Input = Extract<CrawlContext, { stage: 'cleaned' }>;
 type Output = Extract<CrawlContext, { stage: 'analyzed' }>;
 
 export const analyzeDocument: Task<Input, Output> = {
-  name: 'analyze_document',
   async run(context, signal) {
     signal?.throwIfAborted();
     return {

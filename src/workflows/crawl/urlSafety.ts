@@ -1,6 +1,6 @@
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
-import type { CrawlError } from './types';
+import { crawlFailure, type CrawlFailure } from './errors';
 
 type LookupAddress = { address: string };
 type LookupAll = (hostname: string) => Promise<LookupAddress[]>;
@@ -44,8 +44,8 @@ export async function assertSafeCrawlUrl(
   return url;
 }
 
-function invalidUrl(message: string): CrawlError {
-  return { type: 'invalid_url', message };
+function invalidUrl(message: string): CrawlFailure {
+  return crawlFailure({ type: 'invalid_url', message });
 }
 
 function isPublicAddress(address: string): boolean {

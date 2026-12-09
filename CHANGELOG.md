@@ -24,6 +24,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Crawl failures are now thrown as `Error` objects that carry a stack trace
+  and still match `CrawlError`, so logs show where a failure started.
+- The API response `error.type` is now a closed set (crawl error types plus
+  `validation_error` and `rate_limit`) instead of any string.
+- Removed the unused `error` workflow stage, task names, and the
+  "Workflow incomplete" path; `CrawlWorkflow.run` now returns the completed
+  context or rejects with a `CrawlError`.
 - Standardized on Zod for all runtime schemas and removed Valibot. The
   `details` entries in `422` validation responses are now Zod issues.
 - Split marketing home (`/`) from the interactive playground workspace and

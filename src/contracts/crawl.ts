@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import type { CrawlError, Result } from '../workflows/crawl/types';
+import {
+  CRAWL_ERROR_TYPES,
+  type CrawlError,
+  type Result,
+} from '../workflows/crawl/types';
 import { httpUrl } from './url';
 
 /** Public crawl request body for `POST /crawl`. */
@@ -17,10 +21,17 @@ export const CrawlResultDataSchema = z.object({
 
 export type CrawlResultData = z.infer<typeof CrawlResultDataSchema>;
 
+/** Error `type` values the API can return: crawl failures plus request-level ones. */
+export const ApiErrorTypeSchema = z.enum([
+  ...CRAWL_ERROR_TYPES,
+  'validation_error',
+  'rate_limit',
+]);
+
 const ApiErrorEnvelopeSchema = z.object({
   success: z.literal(false),
   error: z.object({
-    type: z.string(),
+    type: ApiErrorTypeSchema,
     message: z.string(),
     details: z.unknown().optional(),
   }),
@@ -36,6 +47,7 @@ export const CrawlApiResponseSchema = z.discriminatedUnion('success', [
   ApiErrorEnvelopeSchema,
 ]);
 
+export type ApiErrorType = z.infer<typeof ApiErrorTypeSchema>;
 export type CrawlSuccess = z.infer<typeof CrawlSuccessEnvelopeSchema>;
 export type CrawlApiResponse = z.infer<typeof CrawlApiResponseSchema>;
 

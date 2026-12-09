@@ -1,10 +1,10 @@
 import pRetry from 'p-retry';
 import type { CrawlContext } from '../types';
 import type { Task } from '../../../workflow/types';
-import { TASK_NAMES } from '../constants';
 import { anyAbortSignal } from '../../../lib/abortSignal';
 import { createModuleLogger } from '../../../lib/logger';
 import { assertSafeCrawlUrl } from '../urlSafety';
+import { crawlFailure } from '../errors';
 import { isCrawlError } from '../types';
 
 const taskLogger = createModuleLogger('task:fetchHtml');
@@ -43,12 +43,12 @@ async function fetchHtmlTask(
   } catch (error) {
     if (isCrawlError(error)) throw error;
     if (signal?.aborted) throw new DOMException('Crawl aborted', 'AbortError');
-    throw {
+    throw crawlFailure({
       type: 'network_error',
       message:
         error instanceof Error ? error.message : 'Network request failed',
       cause: error instanceof Error ? error.message : undefined,
-    } satisfies import('../types').CrawlError;
+    });
   }
 
   if (!response.ok) {
@@ -60,12 +60,12 @@ async function fetchHtmlTask(
       },
       'Fetch failed with non-OK status',
     );
-    throw {
+    throw crawlFailure({
       type: 'fetch_failed',
       status: response.status,
       statusText: response.statusText,
       url: response.url || ctx.url,
-    } satisfies import('../types').CrawlError;
+    });
   }
 
   const html = await response.text();
@@ -111,13 +111,12 @@ async function fetchFollowingSafeRedirects(
     if (!location) return response;
     currentUrl = new URL(location, safeUrl).toString();
   }
-  throw {
+  throw crawlFailure({
     type: 'network_error',
     message: 'Too many redirects',
-  } satisfies import('../types').CrawlError;
+  });
 }
 
 export const fetchHtml: Task<Input, Output> = {
-  name: TASK_NAMES.FETCH_HTML,
   run: fetchHtmlTask,
 } as const;

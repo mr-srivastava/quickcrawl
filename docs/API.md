@@ -167,6 +167,9 @@ error type.
 | `timeout`       |       `504` | The crawl exceeded its server-side timeout.                     |
 | `unknown`       |       `500` | An unexpected failure occurred.                                 |
 
+The `type` field is always one of the values above, `validation_error`, or
+`rate_limit`.
+
 The API returns stable, general messages for network and unexpected failures.
 It records the underlying error in server logs without exposing internal
 details in the response.

@@ -58,7 +58,6 @@ function crawlErrorToStatusCode(error: CrawlError): ErrorStatus {
     case 'network_error':
       return 503;
     case 'unknown':
-    default:
       return 500;
   }
 }
@@ -77,8 +76,6 @@ function getErrorMessage(error: CrawlError): string {
       return 'Network request failed';
     case 'unknown':
       return 'Internal server error';
-    default:
-      return 'Unknown error';
   }
 }
 

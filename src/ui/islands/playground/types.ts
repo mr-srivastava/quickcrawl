@@ -1,4 +1,4 @@
-import type { CrawlSuccess, PlaygroundInit } from '$contracts';
+import type { ApiErrorType, CrawlSuccess, PlaygroundInit } from '$contracts';
 
 export type { CrawlSuccess, PlaygroundInit };
 export type { CrawlApiResponse as CrawlResponse } from '$contracts';
@@ -6,7 +6,7 @@ export type { CrawlApiResponse as CrawlResponse } from '$contracts';
 export type PlaygroundError =
   | { kind: 'validation'; message: string; details?: unknown }
   | { kind: 'rate_limit'; retryAfterSeconds: number; message: string }
-  | { kind: 'crawl'; errorType: string; message: string }
+  | { kind: 'crawl'; errorType: ApiErrorType; message: string }
   | { kind: 'network'; message: string }
   | { kind: 'render'; message: string }
   | { kind: 'invalid_response'; message: string };

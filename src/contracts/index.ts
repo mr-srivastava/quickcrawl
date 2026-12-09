@@ -1,9 +1,11 @@
 export {
+  ApiErrorTypeSchema,
   CrawlApiResponseSchema,
   CrawlRequestSchema,
   CrawlResultDataSchema,
   parseCrawlApiResponse,
   toCrawlResultData,
+  type ApiErrorType,
   type CrawlApiResponse,
   type CrawlRequest,
   type CrawlResult,

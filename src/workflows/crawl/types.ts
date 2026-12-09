@@ -34,6 +34,23 @@ export type CrawlError =
   | { type: 'invalid_html'; message: string }
   | { type: 'unknown'; message: string; cause?: unknown };
 
+// A Record keyed by every CrawlError type: adding a variant without listing it
+// here fails to compile.
+const CRAWL_ERROR_TYPE_KEYS: Record<CrawlError['type'], true> = {
+  fetch_failed: true,
+  timeout: true,
+  parse_failed: true,
+  network_error: true,
+  invalid_url: true,
+  invalid_html: true,
+  unknown: true,
+};
+
+/** Every `CrawlError['type']`, for wire contracts and docs. */
+export const CRAWL_ERROR_TYPES = Object.keys(
+  CRAWL_ERROR_TYPE_KEYS,
+) as CrawlError['type'][];
+
 export const CrawlErrorSchema: z.ZodType<CrawlError> = z.discriminatedUnion(
   'type',
   [
@@ -120,15 +137,9 @@ type CleanedContext = Omit<ParsedContext, 'stage'> & {
   cleanedDocument: string;
 };
 
-type CompletedContext = Omit<CleanedContext, 'stage'> & {
+export type CompletedContext = Omit<CleanedContext, 'stage'> & {
   stage: 'completed';
   markdown: string;
-};
-
-type ErrorContext = BaseContext & {
-  stage: 'error';
-  error: CrawlError;
-  partialData?: Partial<CompletedContext>;
 };
 
 /** Union of all workflow stages; use type guards to narrow */
@@ -138,12 +149,11 @@ export type CrawlContext =
   | MetadataExtractedContext
   | ParsedContext
   | CleanedContext
-  | CompletedContext
-  | ErrorContext;
+  | CompletedContext;
 
 export interface CrawlWorkflow {
   run(
     initial: InitialContext,
     options?: import('../../workflow/types').RunOptions,
-  ): Promise<CrawlContext>;
+  ): Promise<CompletedContext>;
 }

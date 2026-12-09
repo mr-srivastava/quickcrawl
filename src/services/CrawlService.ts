@@ -2,7 +2,6 @@ import { toCrawlResultData, type CrawlResult } from '../contracts/crawl';
 import type { CrawlWorkflow } from '../workflows/crawl/types';
 import { normalizeCrawlError } from '../workflows/crawl/errors';
 import type { Crawler, CrawlOptions } from './types';
-import { isCompleted } from '../workflows/crawl/guards';
 import { createModuleLogger } from '../lib/logger';
 
 const DEFAULT_TIMEOUT_MS = 30_000;
@@ -30,31 +29,23 @@ export class CrawlService implements Crawler {
 
       const duration = Date.now() - startTime;
 
-      if (isCompleted(ctx)) {
-        const data = toCrawlResultData({
-          markdown: ctx.markdown,
-          title: ctx.title,
-          metadata: ctx.metadata,
-        });
+      const data = toCrawlResultData({
+        markdown: ctx.markdown,
+        title: ctx.title,
+        metadata: ctx.metadata,
+      });
 
-        this.log.info(
-          {
-            url,
-            duration,
-            markdownLength: ctx.markdown.length,
-            titleLength: ctx.title?.length,
-          },
-          'Crawl completed successfully',
-        );
+      this.log.info(
+        {
+          url,
+          duration,
+          markdownLength: ctx.markdown.length,
+          titleLength: ctx.title?.length,
+        },
+        'Crawl completed successfully',
+      );
 
-        return { success: true, data };
-      }
-
-      this.log.error({ url, stage: ctx.stage }, 'Workflow incomplete');
-      return {
-        success: false,
-        error: { type: 'unknown', message: 'Workflow incomplete' },
-      };
+      return { success: true, data };
     } catch (err) {
       const error = normalizeCrawlError(err, {
         timeoutMs: this.timeoutMs,

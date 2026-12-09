@@ -65,8 +65,12 @@ describe('crawl services', () => {
         receivedSignal = options?.signal;
         return {
           ...initial,
-          stage: 'error',
-          error: { type: 'unknown', message: 'Stopped for test' },
+          stage: 'completed',
+          html: '<p>Example</p>',
+          metadata: {},
+          document: 'Example',
+          cleanedDocument: 'Example',
+          markdown: '# Example',
         };
       },
     };

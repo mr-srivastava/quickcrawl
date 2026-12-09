@@ -1,5 +1,16 @@
 import { isCrawlError, type CrawlError } from './types';
 
+/** A thrown CrawlError that also carries a stack trace. */
+export type CrawlFailure = Error & CrawlError;
+
+/**
+ * Creates a throwable CrawlError. Unlike a bare object it has a stack, and it
+ * still satisfies `isCrawlError`, so existing handlers keep working.
+ */
+export function crawlFailure(error: CrawlError): CrawlFailure {
+  return Object.assign(new Error(`Crawl failed: ${error.type}`), error);
+}
+
 export interface NormalizeCrawlErrorContext {
   timeoutMs?: number;
   stage?: string;
