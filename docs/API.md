@@ -324,3 +324,11 @@ Send `{"url":"https://example.com/job","includeJsonLd":true}` to
 `POST /crawl` to include `data.jsonLd`. This array contains the original script
 text in document order, including malformed JSON. It is empty if the page has
 no JSON-LD scripts and omitted when the option is absent or false.
+
+### `POST /html-to-text`
+
+Send `{"html":["<p>Example</p>"]}` to convert one to three HTML fragments to
+plain text. The response is `{"text":["Example"]}`, in input order. The
+converter preserves paragraph breaks and list bullets, decodes entities, and
+drops script, style, and template content. It does not fetch URLs. The route
+uses the crawl rate limiter and accepts request bodies up to 1 MiB.
