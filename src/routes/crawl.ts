@@ -35,11 +35,12 @@ export function createCrawlRoutes({
         return validationErrorResponse(c, parsed.error.issues);
       }
 
-      const { url } = parsed.data;
+      const { url, includeJsonLd } = parsed.data;
       requestLogger.info({ url }, 'Crawl request received');
 
       const result = await crawler.crawlUrl(url, {
         signal: c.req.raw.signal,
+        ...(includeJsonLd && { includeJsonLd }),
       });
 
       return result.success

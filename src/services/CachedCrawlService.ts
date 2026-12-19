@@ -39,7 +39,7 @@ export class CachedCrawlService implements Crawler {
     url: string,
     options: CrawlOptions = {},
   ): Promise<CrawlResult> {
-    const key = cacheKey(url);
+    const key = options.includeJsonLd ? `jsonld:${cacheKey(url)}` : cacheKey(url);
     const cached = this.cache.get(key);
     if (cached) {
       this.log.info({ url }, 'Cache hit');
@@ -51,18 +51,18 @@ export class CachedCrawlService implements Crawler {
       this.log.debug({ url }, 'Joining in-flight crawl');
     } else {
       this.log.debug({ url }, 'Cache miss');
-      crawl = this.startCrawl(key, url);
+      crawl = this.startCrawl(key, url, options.includeJsonLd);
     }
     return this.join(crawl, options.signal);
   }
 
-  private startCrawl(key: string, url: string): InFlightCrawl {
+  private startCrawl(key: string, url: string, includeJsonLd?: boolean): InFlightCrawl {
     const controller = new AbortController();
     const crawl: InFlightCrawl = {
       controller,
       waiters: 0,
       promise: this.crawlService
-        .crawlUrl(url, { signal: controller.signal })
+        .crawlUrl(url, { signal: controller.signal, ...(includeJsonLd && { includeJsonLd }) })
         .then((result) => {
           if (result.success) this.cache.set(key, result.data);
           return result;
