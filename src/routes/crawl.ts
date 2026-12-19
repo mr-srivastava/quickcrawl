@@ -1,8 +1,31 @@
+import { load } from 'cheerio';
+import { bodyLimit } from 'hono/body-limit';
+import { z } from 'zod';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { errorHandler, validationErrorResponse } from '../lib/errors';
 import { createModuleLogger } from '../lib/logger';
 import type { Crawler } from '../services/types';
 import { CrawlRequestSchema } from '../contracts/crawl';
+
+const HtmlFragments = z.object({ html: z.array(z.string()).min(1).max(3) });
+
+function toText(html: string): string {
+  const fragment = load(html, {}, false);
+  const decoded = fragment.root().text();
+  const $ = !html.includes("<") && decoded.includes("<") ? load(decoded, {}, false) : fragment;
+
+  $("script, style, template").remove();
+  $("li").prepend("\n• ");
+  $("br").replaceWith("\n");
+  $("p, div, ul, ol, h1, h2, h3, h4, h5, h6, tr").append("\n\n");
+
+  return $.root()
+    .text()
+    .replace(/[^\S\n]+/g, " ")
+    .replace(/ ?\n ?/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
 
 export interface CrawlRoutesDependencies {
   crawler: Crawler;
@@ -49,6 +72,14 @@ export function createCrawlRoutes({
     } catch (error) {
       return errorHandler(error, c);
     }
+  });
+
+  routes.post("/html-to-text", rateLimit, bodyLimit({ maxSize: 1024 * 1024 }), async (c) => {
+    const body: unknown = await c.req.json().catch(() => null);
+    const parsed = HtmlFragments.safeParse(body);
+    if (!parsed.success) return validationErrorResponse(c, parsed.error.issues);
+
+    return c.json({ text: parsed.data.html.map(toText) });
   });
 
   return routes;

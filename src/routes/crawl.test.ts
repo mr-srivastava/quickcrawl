@@ -15,6 +15,29 @@ const app = createApp({
 });
 
 describe('Crawl routes', () => {
+  test('cleans HTML fragments in order and preserves list breaks', async () => {
+    const res = await app.request('/html-to-text', {
+      method: 'POST',
+      body: JSON.stringify({
+        html: ['&lt;p&gt;Ship it&amp;#39;s UI&lt;/p&gt;', '<ul><li>A &amp; B</li><li>C</li></ul><script>hidden</script>', ''],
+      }),
+    });
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ text: ["Ship it's UI", '• A & B\n• C', ''] });
+  });
+
+  test('rejects invalid or oversized cleanup requests', async () => {
+    const send = (html: unknown) => app.request('/html-to-text', {
+      method: 'POST',
+      body: JSON.stringify({ html }),
+    });
+
+    expect((await send([])).status).toBe(422);
+    expect((await send(['a', 'b', 'c', 'd'])).status).toBe(422);
+    expect((await send(['x'.repeat(1024 * 1024)])).status).toBe(413);
+  });
+
   test('POST /crawl rejects non-HTTP URLs with the standard error envelope', async () => {
     const res = await app.request('/crawl', {
       method: 'POST',
