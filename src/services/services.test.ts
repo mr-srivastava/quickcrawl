@@ -57,6 +57,41 @@ describe('crawl services', () => {
     expect(calls).toBe(1);
   });
 
+  test('returns original JSON-LD only on request, including after cache hits', async () => {
+    const block = ' { "description": "A &amp; B" } ';
+    const workflow: CrawlWorkflow = {
+      async run(initial) {
+        return {
+          ...initial,
+          stage: 'completed',
+          html: `<script type="application/ld+json">${block}</script><script type="application/ld+json">{</script>`,
+          metadata: {},
+          document: 'Example',
+          cleanedDocument: 'Example',
+          markdown: '# Example',
+        };
+      },
+    };
+    const crawler = new CachedCrawlService(
+      new CrawlService(workflow),
+      new CacheService(60_000, 10),
+    );
+    const url = 'https://example.com';
+
+    expect(await crawler.crawlUrl(url)).toEqual({
+      success: true,
+      data: { markdown: '# Example' },
+    });
+    expect(await crawler.crawlUrl(url, { includeJsonLd: true })).toEqual({
+      success: true,
+      data: { markdown: '# Example', jsonLd: [block, '{'] },
+    });
+    expect(await crawler.crawlUrl(url)).toEqual({
+      success: true,
+      data: { markdown: '# Example' },
+    });
+  });
+
   test('CrawlService forwards caller cancellation to the workflow', async () => {
     const controller = new AbortController();
     let receivedSignal: AbortSignal | undefined;

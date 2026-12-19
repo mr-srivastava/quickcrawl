@@ -9,12 +9,14 @@ import { httpUrl } from './url';
 /** Public crawl request body for `POST /crawl`. */
 export const CrawlRequestSchema = z.object({
   url: httpUrl,
+  includeJsonLd: z.boolean().optional(),
 });
 
 export type CrawlRequest = z.infer<typeof CrawlRequestSchema>;
 
 export const CrawlResultDataSchema = z.object({
   markdown: z.string(),
+  jsonLd: z.array(z.string()).optional(),
   title: z.string().optional(),
   metadata: z.record(z.string(), z.string()).optional(),
 });
@@ -65,6 +67,7 @@ export function parseCrawlApiResponse(
 
 export function toCrawlResultData(input: {
   markdown: string;
+  jsonLd?: string[];
   title?: string;
   metadata?: Record<string, string | undefined>;
 }): CrawlResultData {
@@ -78,6 +81,7 @@ export function toCrawlResultData(input: {
 
   return {
     markdown: input.markdown,
+    ...(input.jsonLd !== undefined && { jsonLd: input.jsonLd }),
     ...(input.title !== undefined && { title: input.title }),
     ...(metadata !== undefined &&
       Object.keys(metadata).length > 0 && { metadata }),

@@ -1,3 +1,4 @@
+import { load } from 'cheerio';
 import { toCrawlResultData, type CrawlResult } from '../contracts/crawl';
 import type { CrawlWorkflow } from '../workflows/crawl/types';
 import { normalizeCrawlError } from '../workflows/crawl/errors';
@@ -29,10 +30,12 @@ export class CrawlService implements Crawler {
 
       const duration = Date.now() - startTime;
 
+      const jsonLd = options.includeJsonLd ? readJsonLd(ctx.html) : undefined;
       const data = toCrawlResultData({
         markdown: ctx.markdown,
         title: ctx.title,
         metadata: ctx.metadata,
+        jsonLd,
       });
 
       this.log.info(
@@ -60,4 +63,11 @@ export class CrawlService implements Crawler {
       return { success: false, error };
     }
   }
+}
+
+function readJsonLd(html: string): string[] {
+  const $ = load(html);
+  return $('script[type="application/ld+json" i]')
+    .toArray()
+    .map((script) => $(script).text());
 }

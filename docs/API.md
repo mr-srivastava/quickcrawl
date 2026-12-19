@@ -317,3 +317,10 @@ print(result["data"]["markdown"])
 Use the [development guide](DEVELOPMENT.md) to run and debug QuickCrawl. Read
 the [architecture guide](ARCHITECTURE.md) before changing endpoint behavior,
 URL safety, caching, or rate limiting.
+
+### Original JSON-LD
+
+Send `{"url":"https://example.com/job","includeJsonLd":true}` to
+`POST /crawl` to include `data.jsonLd`. This array contains the original script
+text in document order, including malformed JSON. It is empty if the page has
+no JSON-LD scripts and omitted when the option is absent or false.
